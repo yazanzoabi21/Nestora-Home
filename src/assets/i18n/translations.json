@@ -2175,7 +2175,9 @@
           "free_shipping": "Free shipping with code \u2066{{code}}\u2069",
           "free_shipping_minimum": "Free shipping with code \u2066{{code}}\u2069 on orders over \u2066{{minimumOrder}}\u2069",
           "free_gift": "Free gift with code \u2066{{code}}\u2069",
-          "free_gift_minimum": "Free gift with code \u2066{{code}}\u2069 on orders over \u2066{{minimumOrder}}\u2069"
+          "free_gift_minimum": "Free gift with code \u2066{{code}}\u2069 on orders over \u2066{{minimumOrder}}\u2069",
+          "free_gift_label": "Free gift",
+          "free_gift_label_minimum": "Free gift over \u2066{{minimumOrder}}\u2069"
         }
       },
       "CART": {
@@ -2907,7 +2909,7 @@
       "FEATURE_EFFICIENCY_TEXT": "Track performance, manage orders, and keep your store running smoothly.",
       "SINGLE_LOGIN": "Secure admin login",
       "SIGN_IN": "Sign In",
-      "SIGN_IN_SUBTITLE": "Enter your details to access the admin dashboard.",
+      "SIGN_IN_SUBTITLE": "Sign in to your Nestora Home account.",
       "EMAIL_ADDRESS": "Email Address",
       "EMAIL_PLACEHOLDER": "you@example.com",
       "PASSWORD": "Password",
@@ -5171,7 +5173,9 @@
           "free_shipping": "شحن مجاني باستخدام الرمز \u2066{{code}}\u2069",
           "free_shipping_minimum": "شحن مجاني باستخدام الرمز \u2066{{code}}\u2069 للطلبات التي تزيد عن \u2066{{minimumOrder}}\u2069",
           "free_gift": "هدية مجانية باستخدام الرمز \u2066{{code}}\u2069",
-          "free_gift_minimum": "هدية مجانية باستخدام الرمز \u2066{{code}}\u2069 للطلبات التي تزيد عن \u2066{{minimumOrder}}\u2069"
+          "free_gift_minimum": "هدية مجانية باستخدام الرمز \u2066{{code}}\u2069 للطلبات التي تزيد عن \u2066{{minimumOrder}}\u2069",
+          "free_gift_label": "هدية مجانية",
+          "free_gift_label_minimum": "هدية للطلبات فوق \u2066{{minimumOrder}}\u2069"
         }
       },
       "CART": {
@@ -5802,6 +5806,7 @@
       "EMAIL_ADDRESS": "البريد الإلكتروني",
       "EMAIL_PLACEHOLDER": "you@example.com",
       "FORGOT_PASSWORD": "نسيت كلمة المرور؟",
+      "SIGN_IN_SUBTITLE": "سجّل الدخول إلى حسابك في Nestora Home.",
       "ERRORS": {
         "SERVICE_UNAVAILABLE": "تسجيل الدخول غير متاح مؤقتاً. تحقق من اتصالك وحاول مجدداً.",
         "ACCESS_DENIED": "هذا الحساب غير نشط أو لا يملك صلاحية الوصول إلى هذه المنطقة.",

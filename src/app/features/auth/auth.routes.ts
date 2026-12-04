@@ -1,6 +1,13 @@
 ﻿import { Routes } from '@angular/router';
-import { guestGuard } from '../../core/guards/guest.guard';
+import { inject } from '@angular/core';
+import { RedirectFunction, Router } from '@angular/router';
 import { customerGuestGuard } from '../../core/guards/customer-auth.guard';
+
+const redirectToLogin = (register = false): RedirectFunction => ({ queryParams, fragment }) =>
+  inject(Router).createUrlTree(['/Login'], {
+    queryParams: register ? { ...queryParams, mode: 'register' } : queryParams,
+    fragment: fragment ?? undefined,
+  });
 
 export const AUTH_ROUTES: Routes = [
   {
@@ -10,22 +17,18 @@ export const AUTH_ROUTES: Routes = [
   },
   {
     path: 'login',
-    canActivate: [guestGuard],
-    loadComponent: () =>
-      import('./pages/login').then((m) => m.LoginComponent),
-    data: { audience: 'admin', initialMode: 'login' },
+    pathMatch: 'full',
+    redirectTo: redirectToLogin(),
   },
   {
     path: 'customer-login',
-    canActivate: [customerGuestGuard],
-    loadComponent: () => import('./pages/login').then((m) => m.LoginComponent),
-    data: { audience: 'customer', initialMode: 'login', preload: true },
+    pathMatch: 'full',
+    redirectTo: redirectToLogin(),
   },
   {
     path: 'customer-register',
-    canActivate: [customerGuestGuard],
-    loadComponent: () => import('./pages/login').then((m) => m.LoginComponent),
-    data: { audience: 'customer', initialMode: 'register' },
+    pathMatch: 'full',
+    redirectTo: redirectToLogin(true),
   },
   {
     path: 'customer-forgot-password',

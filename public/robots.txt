@@ -3,6 +3,7 @@ Allow: /
 Disallow: /admin
 Disallow: /super-admin
 Disallow: /auth
+Disallow: /Login
 Disallow: /shop/cart
 Disallow: /shop/checkout
 Disallow: /shop/customer-account

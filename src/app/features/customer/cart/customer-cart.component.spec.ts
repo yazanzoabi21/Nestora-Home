@@ -105,7 +105,7 @@ describe('CustomerCartComponent quantity and rewards', () => {
     const invitation = () => element.querySelector('#cart-rewards-invitation');
     const summary = () => element.querySelector('#cart-rewards-summary');
     expect(invitation()?.textContent).toContain(translations.en.CUSTOMER.LOYALTY.TITLE);
-    expect(element.querySelector('a[href="/auth/customer-login?returnUrl=%2Fshop%2Fcart"]')).toBeTruthy();
+    expect(element.querySelector('a[href="/Login?returnUrl=%2Fshop%2Fcart"]')).toBeTruthy();
     expect(summary()).toBeNull();
     expect(element.querySelector('app-customer-loyalty-points-badge')).toBeNull();
 

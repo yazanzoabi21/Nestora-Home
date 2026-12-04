@@ -29,7 +29,7 @@ describe('super-admin role boundary', () => {
       );
       if (role === 'super_admin') expect(result).toBe(true);
       else expect(result).toEqual(TestBed.inject(Router).createUrlTree([
-        role === 'admin' ? '/admin' : '/auth/login',
+        role === 'admin' ? '/admin' : '/Login',
       ]));
     });
   }
@@ -39,6 +39,6 @@ describe('super-admin role boundary', () => {
     const result = await TestBed.runInInjectionContext(() =>
       roleGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
     );
-    expect(result).toEqual(TestBed.inject(Router).createUrlTree(['/auth/login']));
+    expect(result).toEqual(TestBed.inject(Router).createUrlTree(['/Login']));
   });
 });

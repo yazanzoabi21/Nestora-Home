@@ -9,11 +9,11 @@ export const customerAuthGuard: CanActivateFn = async (_route, state) => {
     await auth.initialize();
   } catch {
     if (auth.isAuthenticated()) return false;
-    return router.createUrlTree(['/auth/customer-login'], { queryParams: { returnUrl: state.url } });
+    return router.createUrlTree(['/Login'], { queryParams: { returnUrl: state.url } });
   }
   return auth.isAuthenticated()
     ? true
-    : router.createUrlTree(['/auth/customer-login'], { queryParams: { returnUrl: state.url } });
+    : router.createUrlTree(['/Login'], { queryParams: { returnUrl: state.url } });
 };
 
 export const customerGuestGuard: CanActivateFn = async () => {

@@ -502,7 +502,7 @@ export class CustomerShoppingStateService {
     if (this.wishlistPendingProductIds().has(product.id)) return;
     const userId = this.auth.isAuthenticated() ? this.auth.user()?.id ?? null : null;
     if (!userId) {
-      await this.router.navigate(['/auth/customer-login'], {
+      await this.router.navigate(['/Login'], {
         queryParams: { returnUrl: this.router.url },
       });
       return;

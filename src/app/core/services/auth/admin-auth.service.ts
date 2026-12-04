@@ -1,5 +1,6 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import type { AuthResponse, Session } from '@supabase/supabase-js';
 
 import { ADMIN_AUTH_PERSISTENCE, ADMIN_SUPABASE } from '../../tokens';
 import {
@@ -46,7 +47,7 @@ export class AdminAuthService {
       this.lifecycle.invalidate();
       this.clearState();
       if (hadProfile && /^\/(?:admin|super-admin)(?:\/|$)/.test(this.router.url)) {
-        void this.router.navigate(['/auth/login'], { replaceUrl: true }).catch(() => undefined);
+        void this.router.navigate(['/Login'], { replaceUrl: true }).catch(() => undefined);
       }
     });
     inject(DestroyRef).onDestroy(() => data.subscription.unsubscribe());
@@ -57,8 +58,20 @@ export class AdminAuthService {
     returnUrl?: string | null,
     rememberSession = true,
   ): Promise<void> {
+    await this.finishLogin(() => this.supabase.auth.signInWithPassword(request), returnUrl, rememberSession);
+  }
+
+  async loginWithSession(session: Session, returnUrl?: string | null, rememberSession = true): Promise<void> {
+    await this.finishLogin(() => this.supabase.auth.setSession(session), returnUrl, rememberSession);
+  }
+
+  private async finishLogin(
+    authenticate: () => Promise<AuthResponse>,
+    returnUrl: string | null | undefined,
+    rememberSession: boolean,
+  ): Promise<void> {
     const profile = await this.lifecycle.authenticate(rememberSession, async (assertCurrent, sessionEstablished) => {
-      const { data, error } = await this.supabase.auth.signInWithPassword(request);
+      const { data, error } = await authenticate();
       if (data.session) sessionEstablished();
       assertCurrent();
       if (error) throw error;
@@ -74,8 +87,9 @@ export class AdminAuthService {
       return profile;
     }, () => this.clearState());
 
-    if (returnUrl && !returnUrl.startsWith('/shop') && returnUrl.startsWith('/') && !returnUrl.startsWith('//')) {
-      await this.router.navigateByUrl(returnUrl);
+    const allowedSection = profile.roles?.name === 'super_admin' ? 'super-admin' : 'admin';
+    if (returnUrl && new RegExp(`^/${allowedSection}(?:[/?#]|$)`).test(returnUrl)) {
+      await this.router.navigateByUrl(returnUrl, { replaceUrl: true });
       return;
     }
 
@@ -84,7 +98,7 @@ export class AdminAuthService {
 
   async logout(): Promise<LogoutResult> {
     const result = await this.lifecycle.logout(() => this.clearState());
-    await this.router.navigate(['/auth/login'], { replaceUrl: true });
+    await this.router.navigate(['/Login'], { replaceUrl: true });
     return result;
   }
 
@@ -230,7 +244,7 @@ export class AdminAuthService {
         await this.router.navigate(['/admin'], { replaceUrl: true });
         break;
       default:
-        await this.router.navigate(['/auth/login'], { replaceUrl: true });
+        await this.router.navigate(['/Login'], { replaceUrl: true });
         break;
     }
   }

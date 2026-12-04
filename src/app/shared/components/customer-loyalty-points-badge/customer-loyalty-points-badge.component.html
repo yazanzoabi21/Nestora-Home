@@ -1,5 +1,5 @@
 @if (!authenticated() && !loading()) {
-<a class="loyalty-badge loyalty-badge--guest" routerLink="/auth/customer-login"
+<a class="loyalty-badge loyalty-badge--guest" routerLink="/Login"
   [queryParams]="{ returnUrl: returnUrl() }" [class.loyalty-badge--detail]="mode() === 'detail'"
   [class.loyalty-badge--disabled]="disabled()"
   [attr.title]="'CUSTOMER.LOYALTY.SIGN_IN_TOOLTIP' | translate">

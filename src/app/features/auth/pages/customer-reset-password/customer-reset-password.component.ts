@@ -93,7 +93,7 @@ export class CustomerResetPasswordComponent {
     try {
       await this.auth.updatePasswordFromRecovery(this.passwordControl.value);
       this.toast.success(this.translate.instant('AUTH.PASSWORD_RESET.PASSWORD_UPDATED'));
-      await this.router.navigate(['/auth/customer-login'], { replaceUrl: true });
+      await this.router.navigate(['/Login'], { replaceUrl: true });
     } catch (error) {
       if (error instanceof Error && error.message.includes('invalid or has expired')) {
         this.recoveryState.set('invalid');

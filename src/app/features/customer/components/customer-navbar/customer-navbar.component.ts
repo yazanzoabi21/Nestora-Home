@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { CustomerCategoryLabelPipe } from '../../../../shared/pipes/customer-category-label.pipe';
 import {
   ChangeDetectionStrategy,
@@ -23,7 +22,6 @@ import {
 } from '../../services';
 import { CustomerLogoutService } from '../../services/customer-logout.service';
 import { CustomerAuthService } from '../../../../core/services/auth';
-import { TranslationService } from '../../../../core/services/translation';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CustomerLanguageSwitchComponent } from '../customer-language-switch/customer-language-switch.component';
 import { CustomerGlobalSearchComponent } from '../customer-global-search/customer-global-search.component';
@@ -33,8 +31,6 @@ interface CustomerNavLink {
   path: string;
 }
 
-const ANNOUNCEMENT_DURATION_MS = 3000;
-
 @Component({
   selector: 'app-customer-navbar',
   standalone: true,
@@ -42,7 +38,6 @@ const ANNOUNCEMENT_DURATION_MS = 3000;
     class: 'contents',
   },
   imports: [CustomerCategoryLabelPipe,
-    NgTemplateOutlet,
     CustomerLanguageSwitchComponent,
     CustomerGlobalSearchComponent,
     RouterLink,
@@ -54,7 +49,6 @@ const ANNOUNCEMENT_DURATION_MS = 3000;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CustomerNavbarComponent {
-  private readonly language = inject(TranslationService);
   readonly shopping = inject(CustomerShoppingStateService);
   readonly categoriesMenuOpen = signal(false);
   readonly mobileCategoriesMenuOpen = signal(false);
@@ -68,32 +62,7 @@ export class CustomerNavbarComponent {
         category.parent_id !== undefined,
     ),
   );
-  readonly promotionalAnnouncements = signal<CustomerPromotionAnnouncement[]>([]);
-  readonly discountAnnouncements = signal<CustomerPromotionAnnouncement[]>([]);
-  readonly announcementsLoading = signal(true);
-  readonly activeAnnouncementIndex = signal(0);
-  readonly announcementVisible = signal(true);
-  readonly announcementProgressKey = signal(0);
-  // A new explicit key restarts the CSS animation on each carousel cycle.
-  readonly announcementProgressKeys = computed(() => [{ id: this.announcementProgressKey() }]);
-  readonly activeAnnouncement = computed(() => {
-    const announcements = this.promotionalAnnouncements();
-    return announcements.length > 0
-      ? announcements[this.activeAnnouncementIndex() % announcements.length]
-      : null;
-  });
-  readonly featuredDiscount = computed(() => this.discountAnnouncements()[0]?.discount);
-  readonly announcementCopy = computed(() => {
-    const announcement = this.activeAnnouncement();
-    if (!announcement) return null;
-    const arabic = this.language.currentLang() === 'ar' ? announcement.arabic : undefined;
-    return {
-      ...announcement,
-      title: arabic?.title?.trim() || announcement.title,
-      message: arabic?.message?.trim() || announcement.message,
-      linkText: arabic?.linkText?.trim() || announcement.linkText,
-    };
-  });
+  readonly featuredDiscount = signal<CustomerPromotionAnnouncement['discount']>(undefined);
   readonly navLinks: CustomerNavLink[] = [
     { labelKey: 'CUSTOMER.PRODUCTS.ALL_PRODUCTS', path: '/shop/products' },
     { labelKey: 'CUSTOMER.PRODUCTS.NEW_ARRIVALS', path: '/shop/new-arrivals' },
@@ -102,7 +71,7 @@ export class CustomerNavbarComponent {
   readonly customerLogout = inject(CustomerLogoutService);
   private readonly mobileMenuTrigger = viewChild<ElementRef<HTMLButtonElement>>('mobileMenuTrigger');
   readonly accountDestination = computed(() =>
-    this.customerAuth.isAuthenticated() ? '/shop/customer-account' : '/auth/customer-login',
+    this.customerAuth.isAuthenticated() ? '/shop/customer-account' : '/Login',
   );
   readonly accountAriaLabelKey = computed(() =>
     this.customerAuth.isLoading()
@@ -117,16 +86,9 @@ export class CustomerNavbarComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly router = inject(Router);
-  private announcementRotationId: ReturnType<typeof setTimeout> | null = null;
-  private announcementFadeTimeoutId: ReturnType<typeof setTimeout> | null = null;
-  private announcementRotationStartedAt: number | null = null;
-  private announcementRotationRemainingMs = ANNOUNCEMENT_DURATION_MS;
-  readonly announcementCarouselPaused = signal(false);
-
   constructor() {
     void this.loadCategories();
-    void this.loadPromotionalAnnouncements();
-    this.destroyRef.onDestroy(() => this.stopAnnouncementRotation());
+    void this.loadFeaturedDiscount();
     this.router.events
       .pipe(
         filter((event): event is NavigationStart => event instanceof NavigationStart),
@@ -175,29 +137,6 @@ export class CustomerNavbarComponent {
     this.mobileCategoriesMenuOpen.update((open) => !open);
   }
 
-  pauseAnnouncementCarousel(): void {
-    if (this.announcementCarouselPaused()) return;
-
-    this.announcementCarouselPaused.set(true);
-    this.pauseAnnouncementRotation();
-  }
-
-  resumeAnnouncementCarousel(): void {
-    if (!this.announcementCarouselPaused()) return;
-
-    this.announcementCarouselPaused.set(false);
-    this.startAnnouncementRotation(false);
-  }
-
-  selectAnnouncement(index: number): void {
-    if (index === this.activeAnnouncementIndex()) {
-      this.restartAnnouncementCycle();
-      return;
-    }
-
-    this.showAnnouncement(index);
-  }
-
   categoryIconClass(category: Category): string {
     const icon = category.icon?.trim();
 
@@ -234,121 +173,13 @@ export class CustomerNavbarComponent {
     }
   }
 
-  private async loadPromotionalAnnouncements(): Promise<void> {
-    this.announcementsLoading.set(true);
-
+  private async loadFeaturedDiscount(): Promise<void> {
     try {
-      const [promotionsResult, discountsResult] = await Promise.allSettled([
-        this.promotionalBarService.getActivePromotionAnnouncements(),
-        this.promotionalBarService.getActiveDiscountAnnouncements(),
-      ]);
-
-      const promotions =
-        promotionsResult.status === 'fulfilled'
-          ? promotionsResult.value
-          : [];
-
-      const discounts =
-        discountsResult.status === 'fulfilled'
-          ? discountsResult.value
-          : [];
-
-      if (promotionsResult.status === 'rejected') {
-        console.error(
-          'Unable to load customer promotions:',
-          promotionsResult.reason,
-        );
-      }
-
-      if (discountsResult.status === 'rejected') {
-        console.error(
-          'Unable to load customer discounts:',
-          discountsResult.reason,
-        );
-      }
-
-      this.promotionalAnnouncements.set([
-        ...promotions,
-        ...discounts,
-      ]);
-
-      this.discountAnnouncements.set(discounts);
-      this.activeAnnouncementIndex.set(0);
-      this.restartAnnouncementCycle();
-    } finally {
-      this.announcementsLoading.set(false);
+      const discounts = await this.promotionalBarService.getActiveDiscountAnnouncements();
+      this.featuredDiscount.set(discounts[0]?.discount);
+    } catch (error) {
+      console.error('Unable to load customer discounts:', error);
     }
-  }
-
-  private startAnnouncementRotation(restart = true): void {
-    this.clearAnnouncementInterval();
-    if (restart) {
-      this.announcementRotationRemainingMs = ANNOUNCEMENT_DURATION_MS;
-    }
-
-    if (this.promotionalAnnouncements().length < 2 || this.announcementCarouselPaused()) {
-      return;
-    }
-
-    this.announcementRotationStartedAt = Date.now();
-    this.announcementRotationId = setTimeout(() => {
-      this.announcementRotationId = null;
-      this.announcementRotationStartedAt = null;
-      this.announcementRotationRemainingMs = 0;
-      const nextIndex =
-        (this.activeAnnouncementIndex() + 1) % this.promotionalAnnouncements().length;
-      this.showAnnouncement(nextIndex);
-    }, this.announcementRotationRemainingMs);
-  }
-
-  private pauseAnnouncementRotation(): void {
-    if (this.announcementRotationStartedAt !== null) {
-      const elapsed = Date.now() - this.announcementRotationStartedAt;
-      this.announcementRotationRemainingMs = Math.max(
-        0,
-        this.announcementRotationRemainingMs - elapsed,
-      );
-    }
-
-    this.clearAnnouncementInterval();
-  }
-
-  private stopAnnouncementRotation(): void {
-    this.clearAnnouncementInterval();
-    if (this.announcementFadeTimeoutId !== null) {
-      clearTimeout(this.announcementFadeTimeoutId);
-      this.announcementFadeTimeoutId = null;
-    }
-
-    this.announcementVisible.set(true);
-  }
-
-  private clearAnnouncementInterval(): void {
-    if (this.announcementRotationId === null) return;
-
-    clearTimeout(this.announcementRotationId);
-    this.announcementRotationId = null;
-    this.announcementRotationStartedAt = null;
-  }
-
-  private showAnnouncement(index: number): void {
-    this.announcementVisible.set(false);
-
-    if (this.announcementFadeTimeoutId !== null) {
-      clearTimeout(this.announcementFadeTimeoutId);
-    }
-
-    this.announcementFadeTimeoutId = setTimeout(() => {
-      this.activeAnnouncementIndex.set(index);
-      this.announcementVisible.set(true);
-      this.announcementFadeTimeoutId = null;
-      this.restartAnnouncementCycle();
-    }, 150);
-  }
-
-  private restartAnnouncementCycle(): void {
-    this.announcementProgressKey.update((key) => key + 1);
-    this.startAnnouncementRotation();
   }
 
   private isIconValue(value: string | null | undefined): value is string {

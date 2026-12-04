@@ -20,17 +20,11 @@ async function renderNavbar() {
     { id: '2', parent_id: 'parent', slug: 'brand', name: 'Brand Name', is_active: true },
     { id: '3', parent_id: 'parent', slug: 'custom', name: 'Custom Name', name_ar: 'اسم مخصص', is_active: true },
   ];
-  const promotions: CustomerPromotionAnnouncement[] = [{
-    id: 'promotion', source: 'promotion', title: 'Rewards', message: 'Sign in to earn points',
-    link: '/auth/customer-login', linkText: 'Sign in',
-    arabic: { title: 'المكافآت', message: 'سجّل الدخول لكسب النقاط', linkText: 'تسجيل الدخول' },
-  }];
   const discounts: CustomerPromotionAnnouncement[] = [{
     id: 'discount', source: 'discount', title: '', badgeText: 'SAVE100',
     discount: { type: 'free_gift', value: '$0', code: 'SAVE100', minimumOrder: '$100' },
   }];
   const getPublicCategories = vi.fn(async () => categories);
-  const getActivePromotionAnnouncements = vi.fn(async () => promotions);
   const getActiveDiscountAnnouncements = vi.fn(async () => discounts);
   const authenticated = signal(false);
   const logout = vi.fn<() => Promise<LogoutResult>>();
@@ -41,7 +35,7 @@ async function renderNavbar() {
     providers: [
       provideRouter([]), provideTranslateService(),
       { provide: CategoriesService, useValue: { getPublicCategories } },
-      { provide: CustomerPromotionalBarService, useValue: { getActivePromotionAnnouncements, getActiveDiscountAnnouncements } },
+      { provide: CustomerPromotionalBarService, useValue: { getActiveDiscountAnnouncements } },
       { provide: CustomerShoppingStateService, useValue: { cartQuantity: () => 0, wishlistCount: () => 0 } },
       { provide: ToastService, useValue: toast },
       { provide: CustomerAuthService, useValue: {
@@ -60,10 +54,9 @@ async function renderNavbar() {
   language.useLanguage('en');
 
   const fixture = TestBed.createComponent(CustomerNavbarComponent);
-  fixture.componentInstance.pauseAnnouncementCarousel();
   await vi.waitFor(() => {
     fixture.detectChanges();
-    expect(fixture.componentInstance.announcementsLoading()).toBe(false);
+    expect(fixture.componentInstance.featuredDiscount()?.code).toBe('SAVE100');
   });
   const element: HTMLElement = fixture.nativeElement;
   const menu = () => element.querySelector('#customer-mobile-menu');
@@ -78,7 +71,7 @@ async function renderNavbar() {
   };
   const logoutButton = () => menu()?.querySelector<HTMLButtonElement>('.pi-sign-out')?.closest('button');
   return { fixture, element, language, translate, authenticated, logout, toast, menu, menuTrigger, openMenu, expandCategories, chooseLanguage, logoutButton,
-    getPublicCategories, getActivePromotionAnnouncements, getActiveDiscountAnnouncements };
+    getPublicCategories, getActiveDiscountAnnouncements };
 }
 
 describe('CustomerNavbarComponent', () => {
@@ -90,16 +83,18 @@ describe('CustomerNavbarComponent', () => {
 
   it('switches navigation, category and offer copy without reloading the data', async () => {
     const { fixture, element, language, menu, openMenu, expandCategories, authenticated,
-      getPublicCategories, getActivePromotionAnnouncements, getActiveDiscountAnnouncements } = await renderNavbar();
+      getPublicCategories, getActiveDiscountAnnouncements } = await renderNavbar();
     openMenu();
     expandCategories();
     const discount = () => element.querySelector('.discount-bar')?.textContent;
     expect(menu()?.textContent).toContain('My Account');
     expect(menu()?.textContent).toContain('Wishlist');
     expect(menu()?.textContent).toContain('Kitchen Essentials');
-    expect(menu()?.querySelector('a[href="/auth/customer-login"]')).toBeTruthy();
+    expect(menu()?.querySelector('a[href="/Login"]')).toBeTruthy();
     expect(discount()).toContain('Free gift');
-    expect(element.querySelector('.announcement-bar')?.textContent).toContain('Sign in to earn points');
+    expect(element.querySelector('header .discount-bar')).toBeNull();
+    expect(element.querySelector('.discount-bar [aria-hidden="true"] bdi')?.textContent).toBe('SAVE100');
+    expect(element.querySelector('.announcement-bar')).toBeNull();
 
     authenticated.set(true);
     language.useLanguage('ar');
@@ -114,14 +109,12 @@ describe('CustomerNavbarComponent', () => {
     expect(discount()).toContain('هدية مجانية');
     expect(discount()).toContain('SAVE100');
     expect(discount()).toContain('$100');
-    expect(element.querySelector('.announcement-bar')?.textContent).toContain('سجّل الدخول لكسب النقاط');
 
     language.useLanguage('en');
     fixture.detectChanges();
     expect(document.documentElement.dir).toBe('ltr');
     expect(menu()?.textContent).toContain('Kitchen Essentials');
     expect(getPublicCategories).toHaveBeenCalledTimes(1);
-    expect(getActivePromotionAnnouncements).toHaveBeenCalledTimes(1);
     expect(getActiveDiscountAnnouncements).toHaveBeenCalledTimes(1);
   });
   it('closes the drawer for either language and an already active language without navigating', async () => {

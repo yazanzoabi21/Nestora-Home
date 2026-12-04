@@ -1,12 +1,13 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, Injector, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { ToastService } from '../../../../core/services/toast.service';
-import { TranslationService } from '../../../../core/services/translation';
 import { loginErrorKey } from '../../../../core/services/auth/auth-request-error';
+import { SharedLoginService } from '../../../../core/services/auth/shared-login.service';
 import {
   AdminAuthService,
   CUSTOMER_PASSWORD_MIN_LENGTH,
@@ -15,7 +16,6 @@ import {
 } from '../../../../core/services/auth';
 
 type AuthMode = 'login' | 'register';
-type AuthAudience = 'admin' | 'customer';
 
 @Component({
   selector: 'app-login',
@@ -26,8 +26,6 @@ type AuthAudience = 'admin' | 'customer';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoginComponent {
-  readonly audience: AuthAudience;
-  readonly authMode: ReturnType<typeof signal<AuthMode>>;
   readonly passwordVisible = signal(false);
   readonly confirmPasswordVisible = signal(false);
   readonly loading = signal(false);
@@ -36,14 +34,15 @@ export class LoginComponent {
   readonly errorMessage = signal<string | null>(null);
   readonly successMessage = signal<string | null>(null);
 
-  private readonly translation = inject(TranslationService);
   private readonly translate = inject(TranslateService);
   private readonly injector = inject(Injector);
-  private get adminAuth(): AdminAuthService { return this.injector.get(AdminAuthService); }
   private get customerAuth(): CustomerAuthService { return this.injector.get(CustomerAuthService); }
+  private readonly sharedLogin = inject(SharedLoginService);
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly queryParams = toSignal(this.route.queryParamMap, { requireSync: true });
+  readonly authMode = computed<AuthMode>(() => this.queryParams().get('mode') === 'register' ? 'register' : 'login');
 
   loginForm = {
     email: '',
@@ -59,19 +58,16 @@ export class LoginComponent {
     confirmPassword: '',
   };
 
-  constructor() {
-    this.audience = this.route.snapshot.data['audience'] as AuthAudience ?? 'admin';
-    this.authMode = signal<AuthMode>(this.route.snapshot.data['initialMode'] as AuthMode ?? 'login');
-    this.translation.currentLang();
-  }
-
   setMode(mode: AuthMode): void {
-    if (this.audience === 'customer') {
-      void this.router.navigate(
-        [mode === 'register' ? '/auth/customer-register' : '/auth/customer-login'],
-        { queryParamsHandling: 'preserve' },
-      );
-    }
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+    this.passwordVisible.set(false);
+    this.confirmPasswordVisible.set(false);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { mode: mode === 'register' ? 'register' : null },
+      queryParamsHandling: 'merge',
+    });
   }
 
   togglePasswordVisibility(): void {
@@ -116,15 +112,11 @@ export class LoginComponent {
 
       const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
       const request = { email, password };
-      if (this.audience === 'customer') {
-        await this.customerAuth.login(request, returnUrl, this.loginForm.rememberMe);
-        void this.initializeShopping();
-      } else {
-        await this.adminAuth.login(request, returnUrl, this.loginForm.rememberMe);
-      }
+      const role = await this.sharedLogin.login(request, returnUrl, this.loginForm.rememberMe);
+      if (role === 'customer') void this.initializeShopping();
     } catch (error: unknown) {
-      const authorized = this.audience === 'customer'
-        ? this.customerAuth.isAuthenticated() : !!this.adminAuth.currentUserProfile();
+      const authorized = this.customerAuth.isAuthenticated() ||
+        !!this.injector.get(AdminAuthService).currentUserProfile();
       this.errorMessage.set(this.t(loginErrorKey(error, authorized)));
     } finally {
       this.loading.set(false);
@@ -132,7 +124,7 @@ export class LoginComponent {
   }
 
   async continueWithGoogle(): Promise<void> {
-    if (this.audience !== 'customer' || this.oauthLoading()) return;
+    if (this.oauthLoading()) return;
 
     this.oauthLoading.set(true);
     this.errorMessage.set(null);
@@ -143,7 +135,6 @@ export class LoginComponent {
     } catch {
       this.errorMessage.set(this.t('AUTH.ERRORS.GOOGLE_SIGN_IN_FAILED'));
       this.oauthLoading.set(false);
-      console.log('');
     }
   }
 
@@ -220,7 +211,7 @@ export class LoginComponent {
 
       void this.initializeShopping();
       const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-      if (returnUrl?.startsWith('/shop') && !returnUrl.startsWith('//')) {
+      if (returnUrl && /^\/shop(?:[/?#]|$)/.test(returnUrl)) {
         await this.router.navigateByUrl(returnUrl);
       } else {
         await this.router.navigate(['/shop']);

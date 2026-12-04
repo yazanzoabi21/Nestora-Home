@@ -27,7 +27,7 @@ describe('direct Supabase password recovery page', () => {
     component.form.setValue({ password: 'new-password', confirmPassword: 'new-password' });
     await component.submit();
     expect(updatePassword).toHaveBeenCalledExactlyOnceWith('new-password');
-    expect(navigate).toHaveBeenCalledWith(['/auth/customer-login'], { replaceUrl: true });
+    expect(navigate).toHaveBeenCalledWith(['/Login'], { replaceUrl: true });
   });
   it('rejects missing or expired recovery sessions without submitting a password', async () => {
     waitForRecovery.mockResolvedValue(null);

@@ -7,6 +7,11 @@ export const routes: Routes = [
     pathMatch: 'full',
   },
   {
+    path: 'Login',
+    data: { preload: true },
+    loadComponent: () => import('./features/auth/pages/login').then((m) => m.LoginComponent),
+  },
+  {
     path: 'auth',
     data: { preload: true },
     loadChildren: () =>

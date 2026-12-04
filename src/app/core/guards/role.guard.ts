@@ -11,6 +11,6 @@ export const roleGuard: CanActivateFn = async () => {
   return profile?.is_active === true && profile.roles?.name === 'super_admin'
     ? true
     : router.createUrlTree([
-      profile?.is_active === true && profile.roles?.name === 'admin' ? '/admin' : '/auth/login',
+      profile?.is_active === true && profile.roles?.name === 'admin' ? '/admin' : '/Login',
     ]);
 };

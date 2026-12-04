@@ -467,7 +467,7 @@ export class ProductDetailsComponent {
     if (!item?.inStock) return;
 
     if (!this.customerAuth.isAuthenticated()) {
-      await this.router.navigate(['/auth/customer-login'], {
+      await this.router.navigate(['/Login'], {
         queryParams: { returnUrl: this.router.url },
       });
       return;

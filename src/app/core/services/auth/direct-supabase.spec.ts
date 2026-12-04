@@ -6,6 +6,7 @@ import { environment } from '../../../../environments/environment';
 import { ADMIN_SUPABASE, CUSTOMER_SUPABASE, PUBLIC_SUPABASE, AuthPersistenceStorage } from '../../tokens';
 import { AdminAuthService } from './admin-auth.service';
 import { CustomerAuthService } from './customer-auth.service';
+import { SharedLoginService } from './shared-login.service';
 
 describe('direct Supabase SDK integration', () => {
   const requests: { url: URL; method: string; authorization: string | null }[] = [];
@@ -56,7 +57,9 @@ describe('direct Supabase SDK integration', () => {
         return respond({ code: '42501', message: 'Row-level security denied this operation' }, 403);
       }
       if (url.pathname === '/rest/v1/profiles') return failReads ? respond({}, 503) : respond([{
-        id: (name ?? 'customer') + '-user', is_active: true, roles: { id: 'role', name: name ?? 'customer' },
+        id: (name ?? 'customer') + '-user',
+        is_active: name !== 'inactive',
+        roles: { id: 'role', name: name === 'owner' ? 'super_admin' : name === 'inactive' ? 'customer' : name ?? 'customer' },
       }]);
       return respond([]);
     }));
@@ -68,6 +71,35 @@ describe('direct Supabase SDK integration', () => {
   afterEach(async () => {
     for (const client of clients) { await client.auth.stopAutoRefresh(); await client.removeAllChannels(); }
     TestBed.resetTestingModule(); vi.unstubAllGlobals();
+  });
+
+  it.each([
+    { account: 'customer', role: 'customer', destination: '/shop', sessionIndex: 1 },
+    { account: 'admin', role: 'admin', destination: '/admin', sessionIndex: 0 },
+    { account: 'owner', role: 'super_admin', destination: '/super-admin', sessionIndex: 0 },
+  ])('routes $role from one password sign-in and persists the appropriate session', async ({
+    account, role, destination, sessionIndex,
+  }) => {
+    const login = TestBed.inject(SharedLoginService);
+    await expect(login.login({ email: account + '@example.com', password: 'correct' }, null, false)).resolves.toBe(role);
+
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(
+      [destination], ...(role === 'admin' ? [{ replaceUrl: true }] : []),
+    );
+    expect(requests.filter(({ url }) => url.searchParams.get('grant_type') === 'password')).toHaveLength(1);
+    expect((await clients[sessionIndex].auth.getSession()).data.session?.user.id).toBe(account + '-user');
+    expect((await clients[1 - sessionIndex].auth.getSession()).data.session).toBeNull();
+    expect((await clients[2].auth.getSession()).data.session).toBeNull();
+  });
+
+  it('keeps the existing customer session when shared sign-in rejects an inactive account', async () => {
+    const login = TestBed.inject(SharedLoginService);
+    await login.login({ email: 'customer@example.com', password: 'correct' }, null, true);
+
+    await expect(login.login({ email: 'inactive@example.com', password: 'correct' }, null, true))
+      .rejects.toMatchObject({ code: 'account_not_authorized' });
+    expect((await clients[1].auth.getSession()).data.session?.user.id).toBe('customer-user');
+    expect((await clients[0].auth.getSession()).data.session).toBeNull();
   });
 
   it('uses direct auth and database requests while preserving independent audience login/logout', async () => {

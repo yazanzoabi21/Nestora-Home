@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
+import type { AuthChangeEvent, AuthResponse, Session, User } from '@supabase/supabase-js';
 import { uploadAvatar } from '../../../shared/utils/avatar-upload.util';
 
 import { CUSTOMER_AUTH_PERSISTENCE, CUSTOMER_SUPABASE } from '../../tokens';
@@ -136,8 +136,20 @@ export class CustomerAuthService {
     returnUrl?: string | null,
     rememberSession = true,
   ): Promise<void> {
+    await this.finishLogin(() => this.supabase.auth.signInWithPassword(request), returnUrl, rememberSession);
+  }
+
+  async loginWithSession(session: Session, returnUrl?: string | null, rememberSession = true): Promise<void> {
+    await this.finishLogin(() => this.supabase.auth.setSession(session), returnUrl, rememberSession);
+  }
+
+  private async finishLogin(
+    authenticate: () => Promise<AuthResponse>,
+    returnUrl: string | null | undefined,
+    rememberSession: boolean,
+  ): Promise<void> {
     await this.lifecycle.authenticate(rememberSession, async (assertCurrent, sessionEstablished) => {
-      const { data, error } = await this.supabase.auth.signInWithPassword(request);
+      const { data, error } = await authenticate();
       if (data.session) sessionEstablished();
       assertCurrent();
       if (error) throw error;
@@ -257,7 +269,7 @@ export class CustomerAuthService {
         email,
         password: request.password,
         options: { data: {
-          full_name: request.fullName.trim(), phone: request.phone.trim(), role: 'customer',
+          full_name: request.fullName.trim(), phone: request.phone.trim(),
         } },
       });
       if (data.session) sessionEstablished();
@@ -454,7 +466,7 @@ export class CustomerAuthService {
   }
 
   private isSafeCustomerReturnUrl(returnUrl?: string | null): returnUrl is string {
-    return !!returnUrl && returnUrl.startsWith('/shop') && !returnUrl.startsWith('//');
+    return !!returnUrl && /^\/shop(?:[/?#]|$)/.test(returnUrl);
   }
 
   private storeOAuthReturnUrl(returnUrl?: string | null): void {

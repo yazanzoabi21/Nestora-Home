@@ -114,7 +114,7 @@ describe('AdminAuthService authorization and cleanup', () => {
     await service.getCurrentUserProfile();
     authEvent('SIGNED_OUT', null);
     expect(service.currentUserProfile()).toBeNull();
-    expect(navigate).toHaveBeenCalledWith(['/auth/login'], { replaceUrl: true });
+    expect(navigate).toHaveBeenCalledWith(['/Login'], { replaceUrl: true });
   });
 
   it('does not interrupt a customer page when the independent admin session signs out', async () => {

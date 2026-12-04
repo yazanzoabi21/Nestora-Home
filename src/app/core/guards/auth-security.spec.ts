@@ -5,9 +5,9 @@ import { AdminAuthService, CustomerAuthService } from '../services/auth';
 import { authGuard } from './auth.guard';
 import { roleGuard } from './role.guard';
 import { permissionGuard } from './permission.guard';
-import { guestGuard } from './guest.guard';
 import { customerAuthGuard, customerGuestGuard } from './customer-auth.guard';
 import { ADMIN_ROUTES } from '../../features/admin/admin.routes';
+import { AUTH_ROUTES } from '../../features/auth/auth.routes';
 
 describe('authentication guard failure boundaries', () => {
   const isAuthenticated = vi.fn();
@@ -33,22 +33,20 @@ describe('authentication guard failure boundaries', () => {
   for (const [name, guard] of Object.entries({ authGuard, roleGuard, permissionGuard })) {
     it(name + ' denies protected navigation after an API failure', async () => {
       const result = await TestBed.runInInjectionContext(() => guard(route, state));
-      expect(result).toEqual(TestBed.inject(Router).createUrlTree(['/auth/login']));
+      expect(result).toEqual(TestBed.inject(Router).createUrlTree(['/Login']));
     });
   }
 
   it('preserves the customer destination after failed restoration', async () => {
     const result = await TestBed.runInInjectionContext(() => customerAuthGuard(route, state));
-    expect(result).toEqual(TestBed.inject(Router).createUrlTree(['/auth/customer-login'], {
+    expect(result).toEqual(TestBed.inject(Router).createUrlTree(['/Login'], {
       queryParams: { returnUrl: state.url },
     }));
   });
 
-  for (const guard of [guestGuard, customerGuestGuard]) {
-    it('permits a login retry after session restoration fails', async () => {
-      expect(await TestBed.runInInjectionContext(() => guard(route, state))).toBe(true);
-    });
-  }
+  it('permits password recovery when session restoration fails', async () => {
+    expect(await TestBed.runInInjectionContext(() => customerGuestGuard(route, state))).toBe(true);
+  });
 
   it('denies navigation when initialization fails even if UI state was authenticated', async () => {
     customerIsAuthenticated.mockReturnValue(true);
@@ -66,6 +64,20 @@ describe('authentication guard failure boundaries', () => {
   }
 });
 
+it('redirects the original authentication URLs to Login while preserving the customer destination', async () => {
+  TestBed.configureTestingModule({ providers: [
+    provideRouter([{ path: 'Login', children: [] }, { path: 'auth', children: AUTH_ROUTES }]),
+  ] });
+  const router = TestBed.inject(Router);
+
+  await router.navigateByUrl('/auth/login');
+  expect(router.url).toBe('/Login');
+  await router.navigateByUrl('/auth/customer-login?returnUrl=%2Fshop%2Fcart');
+  expect(router.url).toBe('/Login?returnUrl=%2Fshop%2Fcart');
+  await router.navigateByUrl('/auth/customer-register?returnUrl=%2Fshop%2Fcart');
+  expect(router.url).toBe('/Login?returnUrl=%2Fshop%2Fcart&mode=register');
+});
+
 it('validates entry to the Admin layout without repeating the guard on sidebar navigation', async () => {
   const isAuthenticated = vi.fn().mockResolvedValue(true);
   const adminRoutes = ADMIN_ROUTES.map((route) => ({
@@ -76,7 +88,7 @@ it('validates entry to the Admin layout without repeating the guard on sidebar n
     }),
   }));
   TestBed.configureTestingModule({ providers: [
-    provideRouter([{ path: 'admin', children: adminRoutes }, { path: 'auth/login', children: [] }]),
+    provideRouter([{ path: 'admin', children: adminRoutes }, { path: 'Login', children: [] }]),
     { provide: AdminAuthService, useValue: { isAuthenticated } },
   ] });
   const router = TestBed.inject(Router);
@@ -86,8 +98,8 @@ it('validates entry to the Admin layout without repeating the guard on sidebar n
     expect(router.url).toBe('/admin/' + page);
     expect(isAuthenticated).toHaveBeenCalledTimes(1);
   }
-  await router.navigateByUrl('/auth/login');
+  await router.navigateByUrl('/Login');
   isAuthenticated.mockResolvedValue(false);
   await router.navigateByUrl('/admin/products');
-  expect(router.url).toBe('/auth/login');
+  expect(router.url).toBe('/Login');
 });

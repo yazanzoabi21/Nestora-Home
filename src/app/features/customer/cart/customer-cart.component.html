@@ -113,9 +113,9 @@
             <p class="mt-1 text-sm leading-relaxed text-[#3f503a]">{{ 'CUSTOMER.LOYALTY.CART_INVITATION' | translate }}</p>
             <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
               <a class="inline-flex min-h-11 items-center rounded-xl bg-[#6b7d5e] px-4 text-xs font-bold text-white hover:bg-[#53674d]"
-                routerLink="/auth/customer-login" [queryParams]="{ returnUrl: '/shop/cart' }">{{ 'CUSTOMER.LOYALTY.SIGN_IN' | translate }}</a>
+                routerLink="/Login" [queryParams]="{ returnUrl: '/shop/cart' }">{{ 'CUSTOMER.LOYALTY.SIGN_IN' | translate }}</a>
               <a class="inline-flex min-h-11 items-center text-xs font-bold text-[#53674d] underline underline-offset-2"
-                routerLink="/auth/customer-register" [queryParams]="{ returnUrl: '/shop/cart' }">{{ 'CUSTOMER.LOYALTY.CREATE_ACCOUNT' | translate }}</a>
+                routerLink="/Login" [queryParams]="{ mode: 'register', returnUrl: '/shop/cart' }">{{ 'CUSTOMER.LOYALTY.CREATE_ACCOUNT' | translate }}</a>
             </div>
           </div>
         </section>
