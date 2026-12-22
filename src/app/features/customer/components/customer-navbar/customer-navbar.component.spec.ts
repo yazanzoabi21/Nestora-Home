@@ -39,7 +39,7 @@ async function renderNavbar() {
       { provide: CustomerShoppingStateService, useValue: { cartQuantity: () => 0, wishlistCount: () => 0 } },
       { provide: ToastService, useValue: toast },
       { provide: CustomerAuthService, useValue: {
-        isAuthenticated: authenticated, isLoading: () => false, customerProfile: () => null, initials: () => 'NH', logout,
+        isAuthenticated: authenticated, isLoading: () => false, customerProfile: () => null, initials: () => 'NH', displayName: () => 'Nestora Customer', logout,
       } },
     ],
   }).overrideComponent(CustomerNavbarComponent, {

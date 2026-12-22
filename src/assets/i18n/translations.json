@@ -2178,6 +2178,9 @@
           "free_gift_minimum": "Free gift with code \u2066{{code}}\u2069 on orders over \u2066{{minimumOrder}}\u2069",
           "free_gift_label": "Free gift",
           "free_gift_label_minimum": "Free gift over \u2066{{minimumOrder}}\u2069"
+        },
+        "DRAWER": {
+          "SHOP": "Shop"
         }
       },
       "CART": {
@@ -5176,6 +5179,9 @@
           "free_gift_minimum": "هدية مجانية باستخدام الرمز \u2066{{code}}\u2069 للطلبات التي تزيد عن \u2066{{minimumOrder}}\u2069",
           "free_gift_label": "هدية مجانية",
           "free_gift_label_minimum": "هدية للطلبات فوق \u2066{{minimumOrder}}\u2069"
+        },
+        "DRAWER": {
+          "SHOP": "تسوّق"
         }
       },
       "CART": {

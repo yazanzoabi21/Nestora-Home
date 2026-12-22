@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { hasPracticalPhoneFormat } from '../../../../shared/validators/phone.validator';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
@@ -7,7 +7,6 @@ import { AuthenticatedUserProfile } from '../../../../core/models/auth';
 import { CustomerAuthService } from '../../../../core/services/auth';
 import { ToastService } from '../../../../core/services/toast.service';
 import { splitFullName } from '../../../../shared/utils/name.util';
-import { prepareAvatarImage } from '../../../../shared/utils/avatar-upload.util';
 
 interface CustomerProfileFormValue { firstName: string; lastName: string; email: string; phone: string; birthday: string; }
 
@@ -16,15 +15,13 @@ interface CustomerProfileFormValue { firstName: string; lastName: string; email:
   templateUrl: './customer-account-profile.component.html', styleUrl: './customer-account-profile.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CustomerAccountProfileComponent implements OnDestroy {
+export class CustomerAccountProfileComponent {
   readonly auth = inject(CustomerAuthService);
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   readonly saving = signal(false);
   readonly submitted = signal(false);
-  readonly selectedAvatarFile = signal<File | null>(null);
-  readonly avatarPreviewUrl = signal<string | null>(null);
   readonly mobileEditing = signal(false);
   readonly profile = this.auth.customerProfile;
   readonly today = new Date().toISOString().slice(0, 10);
@@ -52,8 +49,8 @@ export class CustomerAccountProfileComponent implements OnDestroy {
   private readonly original = signal<CustomerProfileFormValue>(emptyFormValue());
   private readonly current = signal<CustomerProfileFormValue>(emptyFormValue());
   private readonly formRevision = signal(0);
-  readonly displayedAvatarUrl = computed(() => this.avatarPreviewUrl() ?? this.profile()?.avatar_url ?? null);
-  readonly hasChanges = computed(() => !sameProfileValues(this.current(), this.original()) || !!this.selectedAvatarFile());
+  readonly avatarUrl = computed(() => this.profile()?.avatar_url ?? null);
+  readonly hasChanges = computed(() => !sameProfileValues(this.current(), this.original()));
   readonly canSave = computed(() => { this.formRevision(); return this.hasChanges() && this.form.valid && !this.saving(); });
 
   constructor() {
@@ -68,7 +65,6 @@ export class CustomerAccountProfileComponent implements OnDestroy {
 
   clearEdit(): void {
     if (!this.hasChanges() || this.saving()) return;
-    this.clearAvatarSelection();
     this.resetForm(this.original());
   }
 
@@ -78,25 +74,9 @@ export class CustomerAccountProfileComponent implements OnDestroy {
 
   cancelMobileEdit(): void {
     if (this.saving()) return;
-    this.clearAvatarSelection();
     const profile = this.profile();
     if (profile) this.resetToProfile(profile, this.auth.user()?.email);
     this.mobileEditing.set(false);
-  }
-
-  async onAvatarSelected(event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file || this.saving()) return;
-    try {
-      const prepared = await prepareAvatarImage(file);
-      this.clearAvatarSelection();
-      this.selectedAvatarFile.set(prepared);
-      this.avatarPreviewUrl.set(URL.createObjectURL(prepared));
-    } catch (error) {
-      this.toast.warn('Invalid avatar', error instanceof Error ? error.message : 'Unable to process avatar image.');
-    }
   }
 
   async saveChanges(): Promise<void> {
@@ -106,18 +86,13 @@ export class CustomerAccountProfileComponent implements OnDestroy {
     this.saving.set(true);
     const value = this.form.getRawValue();
     try {
-      const selectedAvatar = this.selectedAvatarFile();
-      const avatarUrl = selectedAvatar
-        ? await this.auth.uploadCurrentUserAvatar(selectedAvatar)
-        : this.profile()?.avatar_url ?? null;
       const saved = await this.auth.updateProfile({
         full_name: `${value.firstName.trim()} ${value.lastName.trim()}`.trim(),
         phone: value.phone.trim() || null,
         birthday: value.birthday || null,
-        avatar_url: avatarUrl,
-        avatar_media_id: selectedAvatar ? null : this.profile()?.avatar_media_id ?? null,
+        avatar_url: this.profile()?.avatar_url ?? null,
+        avatar_media_id: this.profile()?.avatar_media_id ?? null,
       });
-      this.clearAvatarSelection();
       this.resetToProfile(saved, this.auth.user()?.email);
       this.mobileEditing.set(false);
       this.toast.updated('Profile');
@@ -127,13 +102,6 @@ export class CustomerAccountProfileComponent implements OnDestroy {
   }
 
   showError(control: AbstractControl): boolean { return control.invalid && (control.touched || this.submitted()); }
-  ngOnDestroy(): void { this.clearAvatarSelection(); }
-  private clearAvatarSelection(): void {
-    const previewUrl = this.avatarPreviewUrl();
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    this.avatarPreviewUrl.set(null);
-    this.selectedAvatarFile.set(null);
-  }
   private resetToProfile(profile: AuthenticatedUserProfile, email?: string): void {
     const names = splitFullName(profile.full_name ?? this.auth.displayName());
     const value: CustomerProfileFormValue = { firstName: names.firstName, lastName: names.lastName, email: email ?? profile.email ?? '', phone: profile.phone ?? '', birthday: profile.birthday ?? '' };

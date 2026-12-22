@@ -40,8 +40,8 @@
   </section>
 
   <div
-    class="customer-page-container grid min-w-0 max-w-full grid-cols-1 gap-8 py-10 [&>div]:min-w-0 min-[361px]:gap-10 min-[361px]:py-12 md:grid-cols-2 lg:grid-cols-4">
-    <div class="min-w-0">
+    class="customer-page-container grid min-w-0 max-w-full grid-cols-2 gap-x-6 gap-y-8 py-10 [&>div]:min-w-0 min-[361px]:gap-y-10 min-[361px]:py-12 md:gap-x-10 lg:grid-cols-4">
+    <div class="col-span-2 min-w-0 lg:col-span-1">
       <a routerLink="/shop" class="inline-flex items-center gap-3 text-white">
         <!-- bg-[#7d8f70]  -->
         <span class="flex h-9 w-9 items-center justify-center rounded-full text-sm font-black">
@@ -97,7 +97,7 @@
       </div>
     </div>
 
-    <div>
+    <div class="col-span-2 lg:col-span-1">
       <h3 class="text-sm font-black uppercase tracking-[0.18em] text-[#d8d1c8]">{{ 'CUSTOMERS.FOOTER.HELP.TITLE' |
         translate }}</h3>
       <div class="mt-5 grid gap-3 text-sm font-semibold text-[#a9aca5]">

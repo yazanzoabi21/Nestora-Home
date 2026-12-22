@@ -6,6 +6,7 @@ import {
   ElementRef,
   HostListener,
   computed,
+  effect,
   inject,
   signal,
   viewChild,
@@ -98,6 +99,16 @@ export class CustomerNavbarComponent {
         this.closeCategoriesMenu();
         this.closeMobileMenu();
       });
+
+    // Lock background scroll while the mobile drawer overlays the page.
+    effect((onCleanup) => {
+      if (!this.mobileMenuOpen() || typeof document === 'undefined') return;
+      const previousOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      onCleanup(() => {
+        document.body.style.overflow = previousOverflow;
+      });
+    });
   }
 
   toggleCategoriesMenu(): void {

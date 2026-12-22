@@ -1,24 +1,22 @@
-<div class="inline-flex h-11 items-center overflow-hidden rounded-full border border-[#718369] bg-white text-[#1f2a1f]"
+<div class="inline-flex h-11 items-center gap-1 rounded-full border border-[#e1d9cf] bg-[#f3f0ea] p-1 text-[#1f2a1f]"
   role="group" dir="ltr" [attr.aria-label]="'COMMON.LANGUAGE_SELECTOR' | translate">
   <button type="button" lang="ar"
-    class="inline-flex h-full min-w-[2.8rem] cursor-pointer items-center justify-center px-[0.7rem] text-[0.72rem] leading-none transition-colors duration-[160ms] focus-visible:relative focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#6b7d5e] focus-visible:[outline-offset:-3px]"
+    class="inline-flex h-full min-w-[2.9rem] cursor-pointer items-center justify-center rounded-full px-3 text-[0.72rem] leading-none transition-[background-color,color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#718369]/50 focus-visible:ring-offset-1 focus-visible:ring-offset-[#f3f0ea]"
     [ngClass]="
       translation.currentLang() === 'ar'
-        ? 'bg-[#eef1ea] text-[#5b704f] [font-weight:850] hover:bg-[#eef1ea] hover:text-[#5b704f]'
-        : 'text-[#53604f] [font-weight:750] hover:bg-[#f3f5f0] hover:text-[#1f2a1f]'
+        ? 'bg-[#718369] text-white [font-weight:850] shadow-[0_2px_6px_rgba(31,42,31,0.18)]'
+        : 'text-[#53604f] [font-weight:750] hover:bg-white/80 hover:text-[#1f2a1f]'
     " [attr.aria-pressed]="translation.currentLang() === 'ar'"
     [attr.aria-label]="'COMMON.SWITCH_TO_ARABIC' | translate" (click)="selectLanguage('ar')">
     AR
   </button>
 
-  <span class="h-6 w-px shrink-0 bg-[#c8d0c2]" aria-hidden="true"></span>
-
   <button type="button" lang="en"
-    class="inline-flex h-full min-w-[2.8rem] cursor-pointer items-center justify-center px-[0.7rem] text-[0.72rem] leading-none transition-colors duration-[160ms] focus-visible:relative focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#6b7d5e] focus-visible:[outline-offset:-3px]"
+    class="inline-flex h-full min-w-[2.9rem] cursor-pointer items-center justify-center rounded-full px-3 text-[0.72rem] leading-none transition-[background-color,color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#718369]/50 focus-visible:ring-offset-1 focus-visible:ring-offset-[#f3f0ea]"
     [ngClass]="
       translation.currentLang() === 'en'
-        ? 'bg-[#eef1ea] text-[#5b704f] [font-weight:850] hover:bg-[#eef1ea] hover:text-[#5b704f]'
-        : 'text-[#53604f] [font-weight:750] hover:bg-[#f3f5f0] hover:text-[#1f2a1f]'
+        ? 'bg-[#718369] text-white [font-weight:850] shadow-[0_2px_6px_rgba(31,42,31,0.18)]'
+        : 'text-[#53604f] [font-weight:750] hover:bg-white/80 hover:text-[#1f2a1f]'
     " [attr.aria-pressed]="translation.currentLang() === 'en'"
     [attr.aria-label]="'COMMON.SWITCH_TO_ENGLISH' | translate" (click)="selectLanguage('en')">
     ENG

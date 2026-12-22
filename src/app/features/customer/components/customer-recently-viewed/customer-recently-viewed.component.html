@@ -1,77 +1,90 @@
-<section class="customer-page-container overflow-hidden py-8 sm:py-10" [attr.aria-label]="title() | translate">
-  <header class="flex items-end justify-between gap-5 px-1">
+<section class="customer-page-container overflow-hidden py-7 sm:py-10" [attr.aria-label]="title() | translate">
+  <header class="flex items-end justify-between gap-4">
     <div class="min-w-0">
-      <p class="text-[0.64rem] font-black uppercase tracking-[0.24em] text-[#718369]">
+      <p class="flex items-center gap-2 text-[0.64rem] font-black uppercase tracking-[0.24em] text-[#718369]">
+        <i class="pi pi-history text-[0.7rem]" aria-hidden="true"></i>
         {{ eyebrow() | translate }}
       </p>
-      <h2 class="mt-1.5 font-serif text-[clamp(1.65rem,3vw,2.15rem)] font-medium leading-tight text-[#242923]">
+      <h2 class="mt-1.5 font-serif text-[clamp(1.45rem,3vw,2.15rem)] font-medium leading-tight text-[#242923]">
         {{ title() | translate }}
       </h2>
     </div>
 
-    @if (showClearAction() && items().length > 0) {
-    <button type="button"
-      class="mb-1 shrink-0 cursor-pointer border-0 border-b border-[#718369]/55 bg-transparent px-0 py-1 text-xs font-semibold text-[#596b4e] transition hover:border-[#596b4e] hover:text-[#35422f] focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#718369]/35 disabled:cursor-wait disabled:opacity-50 sm:text-sm"
-      [disabled]="clearing()" [attr.aria-label]="'CUSTOMER.HOME.RECENTLY_VIEWED.CLEAR_ARIA' | translate"
-      (click)="clearHistory.emit()">
-      {{ 'CUSTOMER.HOME.RECENTLY_VIEWED.CLEAR' | translate }}
-    </button>
-    }
+    <div class="flex shrink-0 items-center gap-3">
+      @if (showClearAction() && items().length > 0) {
+      <button type="button"
+        class="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[#e1d9cf] bg-white/70 px-2.5 text-[0.7rem] font-semibold text-[#596b4e] transition hover:border-[#718369] hover:bg-white hover:text-[#35422f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#718369]/35 disabled:cursor-wait disabled:opacity-50 sm:text-xs"
+        [disabled]="clearing()" [attr.aria-label]="'CUSTOMER.HOME.RECENTLY_VIEWED.CLEAR_ARIA' | translate"
+        (click)="clearHistory.emit()">
+        <i class="pi text-[0.62rem]" [class.pi-trash]="!clearing()" [class.pi-spinner]="clearing()"
+          [class.pi-spin]="clearing()" aria-hidden="true"></i>
+        {{ 'CUSTOMER.HOME.RECENTLY_VIEWED.CLEAR' | translate }}
+      </button>
+      }
+
+      <!-- Carousel controls (touch devices swipe instead) -->
+      <div class="hidden items-center gap-1.5 sm:flex">
+        <button type="button"
+          class="grid size-9 cursor-pointer place-items-center rounded-full border border-[#d8d2c9] bg-white text-[#68775d] shadow-sm transition hover:border-[#718369] hover:text-[#35422f] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#718369]/25 disabled:cursor-default disabled:text-[#b9b5ae] disabled:opacity-55"
+          [disabled]="!canScrollPrevious()" [attr.aria-label]="'CUSTOMER.HOME.RECENTLY_VIEWED.PREVIOUS' | translate"
+          (click)="scrollPrevious(track)">
+          <i class="pi pi-arrow-left text-xs rtl:rotate-180" aria-hidden="true"></i>
+        </button>
+        <button type="button"
+          class="grid size-9 cursor-pointer place-items-center rounded-full border border-[#718369] bg-[#718369] text-white shadow-sm transition hover:bg-[#5f714f] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#718369]/25 disabled:cursor-default disabled:border-[#d8d2c9] disabled:bg-white disabled:text-[#b9b5ae] disabled:opacity-70"
+          [disabled]="!canScrollNext()" [attr.aria-label]="'CUSTOMER.HOME.RECENTLY_VIEWED.NEXT' | translate"
+          (click)="scrollNext(track)">
+          <i class="pi pi-arrow-right text-xs rtl:rotate-180" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
   </header>
 
-  <div class="relative mt-5 px-7 sm:px-9">
-    <button type="button"
-      class="absolute start-0 top-1/2 z-10 grid size-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[#d8d2c9] bg-[#faf8f5]/95 text-[#68775d] shadow-sm transition hover:border-[#718369] hover:bg-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#718369]/25 disabled:cursor-default disabled:text-[#b9b5ae] disabled:opacity-55 sm:-start-1 sm:size-11"
-      [disabled]="!canScrollPrevious()" [attr.aria-label]="'CUSTOMER.HOME.RECENTLY_VIEWED.PREVIOUS' | translate"
-      (click)="scrollPrevious(track)">
-      <i class="pi pi-arrow-left text-sm rtl:rotate-180" aria-hidden="true"></i>
-    </button>
+  <div #track
+    class="-mx-1 mt-4 flex snap-x snap-mandatory scroll-px-1 gap-2.5 overflow-x-auto overscroll-x-contain px-1 pt-1 pb-3 [scrollbar-width:none] sm:mt-5 sm:gap-3 [&::-webkit-scrollbar]:hidden"
+    tabindex="0" [attr.aria-label]="'CUSTOMER.HOME.RECENTLY_VIEWED.CAROUSEL_ARIA' | translate" (scroll)="onScroll()">
+    @for (product of items(); track product.id) {
+    <a data-carousel-card [routerLink]="['/shop/products', product.slug || product.id]"
+      class="group flex w-[34vw] min-w-[7.75rem] max-w-[9.25rem] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-[#e6dfd6] bg-white no-underline shadow-[0_4px_14px_rgba(31,42,31,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-[#c9d1c1] hover:shadow-[0_10px_24px_rgba(31,42,31,0.1)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#718369]/25 sm:w-[calc((100%_-_2.25rem)/4)] sm:min-w-[calc((100%_-_2.25rem)/4)] sm:max-w-none sm:flex-row sm:items-center sm:gap-2.5 sm:p-2 lg:w-[calc((100%_-_3.75rem)/6)] lg:min-w-[calc((100%_-_3.75rem)/6)]"
+      [attr.aria-label]="'CUSTOMER.HOME.RECENTLY_VIEWED.VIEW_PRODUCT' | translate: { name: product.name }">
+      <span class="block aspect-square w-full shrink-0 overflow-hidden bg-[#f0ece6] sm:size-14 sm:rounded-lg">
+        <img [src]="product.imageUrl" [alt]="product.name" width="160" height="160" loading="lazy"
+          decoding="async"
+          class="size-full object-cover transition duration-300 group-hover:scale-[1.04]" />
+      </span>
 
-    <div #track
-      class="flex min-h-[6.75rem] gap-3 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      tabindex="0" [attr.aria-label]="'CUSTOMER.HOME.RECENTLY_VIEWED.CAROUSEL_ARIA' | translate" (scroll)="onScroll()">
-      @for (product of items(); track product.id) {
-      <a data-carousel-card [routerLink]="['/shop/products', product.slug || product.id]"
-        class="group flex h-[6.25rem] w-[68vw] min-w-[13.75rem] max-w-[17.5rem] shrink-0 snap-start items-center gap-3 rounded-lg border border-[#ded8d0] bg-white/75 p-2 no-underline shadow-[0_2px_8px_rgba(31,42,31,0.025)] transition hover:border-[#aeb9a5] hover:bg-white hover:shadow-sm focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#718369]/25 sm:w-[calc((100%_-_1.5rem)/3)] sm:min-w-[calc((100%_-_1.5rem)/3)] sm:max-w-none lg:w-[calc((100%_-_3rem)/5)] lg:min-w-[calc((100%_-_3rem)/5)]"
-        [attr.aria-label]="'CUSTOMER.HOME.RECENTLY_VIEWED.VIEW_PRODUCT' | translate: { name: product.name }">
-        <img [src]="product.imageUrl" [alt]="product.name" width="80" height="80" loading="lazy" decoding="async"
-          class="size-20 shrink-0 rounded-md bg-[#f0ece6] object-cover" />
-
-        <span class="flex min-w-0 flex-1 flex-col self-stretch py-1">
-          <strong class="line-clamp-2 min-h-10 text-xs font-semibold leading-5 text-[#2d322c]">
-            {{ product.name }}
-          </strong>
-          <span class="mt-auto flex min-w-0 items-baseline gap-2">
-            <span class="text-sm font-black text-[#273027]">
-              {{ product.price | currency: 'USD' : 'symbol' : '1.2-2' }}
-            </span>
-            @if (product.originalPrice) {
-            <span class="truncate text-[0.65rem] font-medium text-[#8d8a84] line-through">
-              {{ product.originalPrice | currency: 'USD' : 'symbol' : '1.2-2' }}
-            </span>
-            }
+      <span class="flex min-w-0 flex-1 flex-col gap-1 p-2.5 sm:self-stretch sm:p-0 sm:py-0.5">
+        <strong class="line-clamp-2 min-h-8 text-[0.7rem] font-semibold leading-4 text-[#2d322c] sm:text-[0.72rem]">
+          {{ product.name }}
+        </strong>
+        <span class="mt-auto flex min-w-0 flex-wrap items-baseline gap-x-2">
+          <span class="text-[0.8rem] font-black text-[#273027]">
+            {{ product.price | currency: 'USD' : 'symbol' : '1.2-2' }}
           </span>
+          @if (product.originalPrice) {
+          <span class="truncate text-[0.62rem] font-medium text-[#8d8a84] line-through">
+            {{ product.originalPrice | currency: 'USD' : 'symbol' : '1.2-2' }}
+          </span>
+          }
         </span>
+      </span>
 
-        <i class="pi pi-arrow-right me-1 shrink-0 text-xs text-[#5d6954] transition group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
-          aria-hidden="true"></i>
-      </a>
-      }
-      <span class="w-10 shrink-0 snap-none sm:hidden" aria-hidden="true"></span>
-    </div>
-
-    <button type="button"
-      class="absolute end-0 top-1/2 z-10 grid size-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[#718369] bg-[#718369] text-white shadow-sm transition hover:bg-[#5f714f] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#718369]/25 disabled:cursor-default disabled:border-[#d8d2c9] disabled:bg-[#faf8f5] disabled:text-[#b9b5ae] disabled:opacity-70 sm:-end-1 sm:size-11"
-      [disabled]="!canScrollNext()" [attr.aria-label]="'CUSTOMER.HOME.RECENTLY_VIEWED.NEXT' | translate"
-      (click)="scrollNext(track)">
-      <i class="pi pi-arrow-right text-sm rtl:rotate-180" aria-hidden="true"></i>
-    </button>
+      <i class="pi pi-arrow-right me-0.5 hidden shrink-0 text-[0.62rem] text-[#5d6954] transition group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5 sm:block"
+        aria-hidden="true"></i>
+    </a>
+    }
   </div>
 
-  <p class="mt-4 text-center text-[0.68rem] font-semibold tracking-wide text-[#666b64]" aria-live="polite">
-    {{
-    'CUSTOMER.HOME.RECENTLY_VIEWED.RANGE'
-    | translate: { start: rangeStart() + 1, end: rangeEnd(), total: items().length }
-    }}
-  </p>
+  <div class="mt-2 flex items-center justify-center gap-3">
+    <span class="h-1 w-16 overflow-hidden rounded-full bg-[#e6dfd6] sm:hidden" aria-hidden="true">
+      <span class="block h-full rounded-full bg-[#718369] transition-[width] duration-300"
+        [style.width.%]="items().length ? (rangeEnd() / items().length) * 100 : 0"></span>
+    </span>
+    <p class="text-[0.68rem] font-semibold tracking-wide text-[#666b64]" aria-live="polite">
+      {{
+      'CUSTOMER.HOME.RECENTLY_VIEWED.RANGE'
+      | translate: { start: rangeStart() + 1, end: rangeEnd(), total: items().length }
+      }}
+    </p>
+  </div>
 </section>
