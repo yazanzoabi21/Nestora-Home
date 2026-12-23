@@ -1,409 +1,378 @@
-<main class="min-h-full bg-[#f7f5f1] p-4 sm:p-6 lg:p-8">
+<main class="min-h-full min-w-0 bg-[#f7f5f1] p-4 sm:p-6 lg:p-8">
   <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-    <div>
-      <p class="text-xs font-black uppercase tracking-[0.16em] text-[#718369]">
-        {{ 'NEWSLETTER_ADMIN.EYEBROW' | translate }}
-      </p>
+    <div class="min-w-0">
+      <p class="text-xs font-black uppercase tracking-[0.16em] text-[#718369]">{{ 'NEWSLETTER_ADMIN.EYEBROW' | translate }}</p>
       <h1 class="mt-2 text-2xl font-black text-[#1f2a1f] sm:text-3xl">{{ 'NEWSLETTER_ADMIN.TITLE' | translate }}</h1>
       <p class="mt-2 max-w-2xl text-sm font-semibold text-[#79736b]">{{ 'NEWSLETTER_ADMIN.SUBTITLE' | translate }}</p>
     </div>
-    <button type="button" (click)="newCampaign()" [disabled]="busy()"
-      class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#1f2a1f] px-5 font-black text-white disabled:opacity-50">
-      <i class="pi pi-plus"></i>{{ 'NEWSLETTER_ADMIN.NEW_CAMPAIGN' | translate }}
-    </button>
+    <div class="flex flex-wrap gap-2">
+      <button type="button" class="nl-btn-secondary" (click)="tab() === 'campaigns' ? refreshCampaigns() : loadSubscribers()">
+        <i class="pi pi-refresh" [class.pi-spin]="campaignsState() === 'loading' || subscribersState() === 'loading'"></i>
+        {{ 'NEWSLETTER_ADMIN.ACTIONS.REFRESH' | translate }}
+      </button>
+      <button type="button" class="nl-btn-primary" (click)="openCompose()">
+        <i class="pi pi-plus"></i>{{ 'NEWSLETTER_ADMIN.ACTIONS.NEW_EMAIL' | translate }}
+      </button>
+    </div>
   </header>
 
-  @if (loading()) {
-  <div class="mt-8 rounded-3xl bg-white p-12 text-center" role="status">
-    <i class="pi pi-spinner pi-spin text-2xl text-[#718369]"></i>
-    <p class="mt-3">{{ 'COMMON.LOADING' | translate }}</p>
-  </div>
-  } @else if (error()) {
-  <p class="mt-8 rounded-2xl bg-red-50 px-4 py-3 text-sm font-bold text-red-700" role="alert">{{ error() }}</p>
-  } @else {
-  <section class="mt-6 grid gap-3 sm:grid-cols-3">
-    <div class="rounded-2xl border border-[#e8dccf] bg-white p-4">
-      <p class="text-xs font-bold uppercase tracking-wide text-[#79736b]">{{ 'NEWSLETTER_ADMIN.STATS.SUBSCRIBERS' | translate }}</p>
-      <p class="mt-1 text-2xl font-black text-[#1f2a1f]">{{ stats().totalSubscribers }}</p>
-    </div>
-    <div class="rounded-2xl border border-[#e8dccf] bg-white p-4">
-      <p class="text-xs font-bold uppercase tracking-wide text-[#79736b]">{{ 'NEWSLETTER_ADMIN.STATS.NEW_30_DAYS' | translate }}</p>
-      <p class="mt-1 text-2xl font-black text-[#6B7D5E]">+{{ stats().newLast30Days }}</p>
-    </div>
-    <div class="rounded-2xl border border-[#e8dccf] bg-white p-4">
-      <p class="text-xs font-bold uppercase tracking-wide text-[#79736b]">{{ 'NEWSLETTER_ADMIN.STATS.CAMPAIGNS_SENT' | translate }}</p>
-      <p class="mt-1 text-2xl font-black text-[#1f2a1f]">{{ sentCampaignsCount() }}</p>
-    </div>
-  </section>
-
-  <nav class="mt-6 flex gap-2 overflow-x-auto" role="tablist">
-    <button type="button" role="tab" [attr.aria-selected]="tab() === 'campaigns'" (click)="setTab('campaigns')"
-      class="newsletter-tab" [class.newsletter-tab--active]="tab() === 'campaigns'">
-      <i class="pi pi-send"></i>{{ 'NEWSLETTER_ADMIN.TABS.CAMPAIGNS' | translate }}
+  <nav class="mt-6 flex gap-2 overflow-x-auto pb-1" role="tablist" [attr.aria-label]="'NEWSLETTER_ADMIN.TITLE' | translate">
+    <button type="button" role="tab" class="nl-tab" [class.nl-tab--active]="tab() === 'campaigns'"
+      [attr.aria-selected]="tab() === 'campaigns'" (click)="setTab('campaigns')">
+      <i class="pi pi-send"></i>{{ 'NEWSLETTER_ADMIN.TABS.SENT' | translate }}
+      <span class="nl-count">{{ overview().campaigns | number }}</span>
     </button>
-    <button type="button" role="tab" [attr.aria-selected]="tab() === 'subscribers'" (click)="setTab('subscribers')"
-      class="newsletter-tab" [class.newsletter-tab--active]="tab() === 'subscribers'">
+    <button type="button" role="tab" class="nl-tab" [class.nl-tab--active]="tab() === 'subscribers'"
+      [attr.aria-selected]="tab() === 'subscribers'" (click)="setTab('subscribers')">
       <i class="pi pi-users"></i>{{ 'NEWSLETTER_ADMIN.TABS.SUBSCRIBERS' | translate }}
+      <span class="nl-count">{{ overview().activeSubscribers | number }}</span>
     </button>
   </nav>
 
   @if (tab() === 'campaigns') {
-  <div class="mt-5 grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,440px)]">
-    <!-- Composer -->
-    <form class="min-w-0 rounded-3xl border border-[#e8dccf] bg-white p-4 shadow-sm sm:p-6"
-      (submit)="$event.preventDefault(); saveDraft()">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-lg font-black text-[#1f2a1f]">
-          {{ (editingId() ? 'NEWSLETTER_ADMIN.EDIT_DRAFT' : 'NEWSLETTER_ADMIN.COMPOSE') | translate }}
-        </h2>
-      </div>
-
-      <fieldset class="mt-5">
-        <legend class="newsletter-label">{{ 'NEWSLETTER_ADMIN.FIELDS.TYPE' | translate }}</legend>
-        <div class="mt-2 grid grid-cols-2 gap-2 lg:grid-cols-4">
-          @for (option of kindOptions; track option.value) {
-          <button type="button" (click)="setKind(option.value)" [attr.aria-pressed]="form().kind === option.value"
-            class="flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border px-3 text-start text-sm font-bold transition"
-            [class.border-[#6B7D5E]]="form().kind === option.value" [class.bg-[#f4f7f1]]="form().kind === option.value"
-            [class.text-[#1f2a1f]]="form().kind === option.value" [class.border-[#e8dccf]]="form().kind !== option.value"
-            [class.text-[#79736b]]="form().kind !== option.value">
-            <i [class]="option.icon"></i>{{ option.labelKey | translate }}
-          </button>
-          }
-        </div>
-      </fieldset>
-
-      <div class="mt-5 grid gap-4">
-        <label class="grid gap-2">
-          <span class="newsletter-label">{{ 'NEWSLETTER_ADMIN.FIELDS.SUBJECT' | translate }} *</span>
-          <input type="text" maxlength="150" class="newsletter-input" [value]="form().subject"
-            [class.border-red-400]="submitted() && validation().subject"
-            [placeholder]="'NEWSLETTER_ADMIN.PLACEHOLDERS.SUBJECT' | translate" (input)="updateText('subject', $event)" />
-          <small class="text-xs text-[#a39d94]">{{ 'NEWSLETTER_ADMIN.HINTS.SUBJECT' | translate }}</small>
-        </label>
-
-        <label class="grid gap-2">
-          <span class="newsletter-label">{{ 'NEWSLETTER_ADMIN.FIELDS.HEADLINE' | translate }} *</span>
-          <input type="text" maxlength="150" class="newsletter-input" [value]="form().headline"
-            [class.border-red-400]="submitted() && validation().headline"
-            [placeholder]="'NEWSLETTER_ADMIN.PLACEHOLDERS.HEADLINE' | translate" (input)="updateText('headline', $event)" />
-        </label>
-
-        <label class="grid gap-2">
-          <span class="newsletter-label">{{ 'NEWSLETTER_ADMIN.FIELDS.MESSAGE' | translate }} *</span>
-          <textarea rows="6" maxlength="5000" class="newsletter-input min-h-36 py-3" [value]="form().message"
-            [class.border-red-400]="submitted() && validation().message"
-            [placeholder]="'NEWSLETTER_ADMIN.PLACEHOLDERS.MESSAGE' | translate"
-            (input)="updateText('message', $event)"></textarea>
-          <small class="text-xs text-[#a39d94]">{{ 'NEWSLETTER_ADMIN.HINTS.MESSAGE' | translate }}</small>
-        </label>
-      </div>
-
-      <!-- Image -->
-      <section class="mt-5">
-        <p class="newsletter-label">{{ 'NEWSLETTER_ADMIN.FIELDS.IMAGE' | translate }}</p>
-        @if (form().imageUrl) {
-        <div class="mt-2 flex items-center gap-3 rounded-2xl border border-[#e8dccf] p-2">
-          <img [src]="form().imageUrl" alt="" class="h-16 w-24 shrink-0 rounded-xl object-cover" />
-          <div class="flex flex-1 flex-wrap justify-end gap-2">
-            <button type="button" class="newsletter-secondary" (click)="openMediaPicker()">
-              <i class="pi pi-refresh"></i>{{ 'NEWSLETTER_ADMIN.ACTIONS.CHANGE' | translate }}
-            </button>
-            <button type="button" class="newsletter-secondary text-red-700" (click)="removeImage()"
-              [attr.aria-label]="'NEWSLETTER_ADMIN.ACTIONS.REMOVE' | translate">
-              <i class="pi pi-trash"></i>
-            </button>
-          </div>
-        </div>
-        } @else {
-        <button type="button" class="newsletter-dashed mt-2" (click)="openMediaPicker()">
-          <i class="pi pi-image"></i>{{ 'NEWSLETTER_ADMIN.ACTIONS.CHOOSE_IMAGE' | translate }}
-        </button>
-        }
-      </section>
-
-      <!-- Featured products -->
-      <section class="mt-5">
-        <div class="flex items-center justify-between gap-2">
-          <p class="newsletter-label">
-            {{ 'NEWSLETTER_ADMIN.FIELDS.PRODUCTS' | translate }}
-            <span class="font-semibold text-[#a39d94]">({{ selectedProducts().length }}/{{ maxProducts }})</span>
-          </p>
-          @if (selectedProducts().length) {
-          <button type="button" class="text-sm font-bold text-[#6B7D5E] underline" (click)="openProductPicker()">
-            {{ 'NEWSLETTER_ADMIN.ACTIONS.EDIT' | translate }}
-          </button>
-          }
-        </div>
-        @if (selectedProducts().length) {
-        <ul class="mt-2 grid gap-2 sm:grid-cols-2">
-          @for (product of selectedProducts(); track product.id) {
-          <li class="flex items-center gap-3 rounded-xl border border-[#e8dccf] p-2">
-            @if (product.image_url) {
-            <img [src]="product.image_url" alt="" class="h-11 w-11 shrink-0 rounded-lg object-cover" />
-            } @else {
-            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#faf8f5] text-[#a39d94]"><i class="pi pi-box"></i></span>
-            }
-            <span class="min-w-0 flex-1">
-              <span class="block truncate text-sm font-bold text-[#1f2a1f]">{{ product.name }}</span>
-              <span class="text-xs font-semibold text-[#79736b]">{{ displayPrice(product) | currency }}</span>
-            </span>
-            <button type="button" class="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-lg text-[#a39d94] hover:bg-red-50 hover:text-red-700"
-              (click)="removeProduct(product.id)" [attr.aria-label]="'NEWSLETTER_ADMIN.ACTIONS.REMOVE' | translate">
-              <i class="pi pi-times"></i>
-            </button>
-          </li>
-          }
-        </ul>
-        } @else {
-        <button type="button" class="newsletter-dashed mt-2" (click)="openProductPicker()">
-          <i class="pi pi-box"></i>{{ 'NEWSLETTER_ADMIN.ACTIONS.CHOOSE_PRODUCTS' | translate }}
-        </button>
-        }
-      </section>
-
-      <!-- Discount -->
-      <label class="mt-5 grid gap-2">
-        <span class="newsletter-label">{{ 'NEWSLETTER_ADMIN.FIELDS.DISCOUNT' | translate }}</span>
-        <select class="newsletter-input" (change)="updateDiscount($event)">
-          <option value="" [selected]="!form().discountId">{{ 'NEWSLETTER_ADMIN.NO_DISCOUNT' | translate }}</option>
-          @for (discount of usableDiscounts(); track discount.id) {
-          <option [value]="discount.id" [selected]="form().discountId === discount.id">{{ discountLabel(discount) }} — {{ discount.name }}</option>
-          }
-        </select>
-        @if (!usableDiscounts().length) {
-        <small class="text-xs text-[#a39d94]">{{ 'NEWSLETTER_ADMIN.HINTS.NO_DISCOUNTS' | translate }}</small>
-        }
-      </label>
-
-      <!-- Call to action -->
-      <div class="mt-5 grid gap-4 md:grid-cols-2">
-        <label class="grid gap-2">
-          <span class="newsletter-label">{{ 'NEWSLETTER_ADMIN.FIELDS.BUTTON_LABEL' | translate }}</span>
-          <input type="text" maxlength="40" class="newsletter-input" [value]="form().ctaLabel ?? ''"
-            [placeholder]="'NEWSLETTER_ADMIN.PLACEHOLDERS.BUTTON_LABEL' | translate" (input)="updateText('ctaLabel', $event)" />
-        </label>
-        <label class="grid gap-2">
-          <span class="newsletter-label">{{ 'NEWSLETTER_ADMIN.FIELDS.BUTTON_LINK' | translate }}</span>
-          <input type="text" maxlength="2048" class="newsletter-input" dir="ltr" [value]="form().ctaUrl ?? ''"
-            [class.border-red-400]="validation().ctaUrl" placeholder="/shop/new-arrivals"
-            (input)="updateText('ctaUrl', $event)" />
-          @if (validation().ctaUrl) {
-          <small class="text-xs font-bold text-red-700">{{ 'NEWSLETTER_ADMIN.HINTS.LINK_INVALID' | translate }}</small>
-          }
-        </label>
-      </div>
-      <div class="mt-2 flex flex-wrap gap-2">
-        @for (link of linkOptions; track link.url) {
-        <button type="button" (click)="setCtaUrl(link.url)"
-          class="min-h-9 cursor-pointer rounded-full border border-[#e8dccf] px-3 text-xs font-bold text-[#6B7D5E] hover:bg-[#f4f7f1]">
-          {{ link.labelKey | translate }}
-        </button>
-        }
-      </div>
-
-      @if (progress(); as progress) {
-      <div class="mt-6 rounded-2xl bg-[#f4f7f1] p-4" role="status" aria-live="polite">
-        <div class="flex items-center justify-between text-sm font-bold text-[#1f2a1f]">
-          <span>{{ 'NEWSLETTER_ADMIN.PROGRESS' | translate: { sent: progress.sentCount, total: progress.recipientCount } }}</span>
-          <span>{{ progressPercent() }}%</span>
-        </div>
-        <div class="mt-2 h-2 overflow-hidden rounded-full bg-white">
-          <div class="h-full rounded-full bg-[#6B7D5E] transition-all" [style.width.%]="progressPercent()"></div>
-        </div>
-        @if (progress.failedCount) {
-        <p class="mt-2 text-xs font-bold text-red-700">{{ 'NEWSLETTER_ADMIN.FAILED_COUNT' | translate: { count: progress.failedCount } }}</p>
-        }
-      </div>
-      }
-
-      <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
-        <button type="submit" class="newsletter-secondary min-h-12 justify-center" [disabled]="busy()">
-          <i class="pi" [class.pi-save]="!saving()" [class.pi-spinner]="saving()" [class.pi-spin]="saving()"></i>
-          {{ 'NEWSLETTER_ADMIN.ACTIONS.SAVE_DRAFT' | translate }}
-        </button>
-        <button type="button" class="newsletter-secondary min-h-12 justify-center" [disabled]="busy()" (click)="sendTest()">
-          <i class="pi" [class.pi-envelope]="!testing()" [class.pi-spinner]="testing()" [class.pi-spin]="testing()"></i>
-          {{ 'NEWSLETTER_ADMIN.ACTIONS.SEND_TEST' | translate }}
-        </button>
-        <button type="button" (click)="openSendConfirm()" [disabled]="busy()"
-          class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#6B7D5E] px-6 font-black text-white hover:bg-[#5c6d50] disabled:opacity-50">
-          <i class="pi" [class.pi-send]="!sendingId()" [class.pi-spinner]="!!sendingId()" [class.pi-spin]="!!sendingId()"></i>
-          {{ 'NEWSLETTER_ADMIN.ACTIONS.SEND_ALL' | translate: { count: stats().totalSubscribers } }}
-        </button>
-      </div>
-    </form>
-
-    <!-- Live preview -->
-    <aside class="min-w-0 xl:sticky xl:top-24 xl:self-start">
-      <p class="newsletter-label mb-2">{{ 'NEWSLETTER_ADMIN.PREVIEW' | translate }}</p>
-      <div class="overflow-hidden rounded-3xl border border-[#e8dccf] bg-white shadow-sm" dir="ltr">
-        <div class="bg-[#1f2a1f] py-4 text-center text-sm font-black tracking-[0.3em] text-[#faf8f5]">NESTORA HOME</div>
-        @if (form().imageUrl) {
-        <img [src]="form().imageUrl" alt="" class="block max-h-60 w-full object-cover" />
-        }
-        <div class="p-5">
-          <p class="text-[11px] font-black uppercase tracking-[0.18em] text-[#718369]">{{ kindLabelKey(form().kind) | translate }}</p>
-          <h3 class="mt-2 break-words text-xl font-black text-[#1f2a1f]">
-            {{ form().headline || ('NEWSLETTER_ADMIN.PLACEHOLDERS.HEADLINE' | translate) }}
-          </h3>
-          @for (paragraph of previewParagraphs(); track $index) {
-          <p class="mt-3 whitespace-pre-line break-words text-sm leading-relaxed text-[#4a5246]">{{ paragraph }}</p>
-          } @empty {
-          <p class="mt-3 text-sm text-[#a39d94]">{{ 'NEWSLETTER_ADMIN.PLACEHOLDERS.MESSAGE' | translate }}</p>
-          }
-
-          @if (selectedDiscount(); as discount) {
-          <div class="mt-4 rounded-2xl border-2 border-dashed border-[#6B7D5E] bg-[#f4f7f1] p-4 text-center">
-            <p class="text-xs font-black tracking-widest text-[#6B7D5E]">{{ discountLabel(discount) }}</p>
-            <p class="mt-1 font-mono text-xl font-black tracking-[0.2em] text-[#1f2a1f]">{{ discount.code }}</p>
-          </div>
-          }
-
-          @if (selectedProducts().length) {
-          <div class="mt-4 grid grid-cols-2 gap-2">
-            @for (product of selectedProducts(); track product.id) {
-            <div class="overflow-hidden rounded-xl border border-[#e8dccf]">
-              @if (product.image_url) {
-              <img [src]="product.image_url" alt="" class="aspect-square w-full bg-[#faf8f5] object-cover" />
-              }
-              <div class="p-2">
-                <p class="truncate text-xs font-bold text-[#1f2a1f]">{{ product.name }}</p>
-                <p class="text-xs font-black text-[#1f2a1f]">{{ displayPrice(product) | currency }}</p>
-              </div>
-            </div>
-            }
-          </div>
-          }
-
-          @if (form().ctaUrl) {
-          <div class="mt-5 text-center">
-            <span class="inline-block rounded-xl bg-[#6B7D5E] px-6 py-3 text-sm font-black text-white">
-              {{ form().ctaLabel || ('NEWSLETTER_ADMIN.PLACEHOLDERS.BUTTON_LABEL' | translate) }}
-            </span>
-          </div>
-          }
-        </div>
-        <div class="bg-[#f4efe8] px-5 py-3 text-center text-[11px] text-[#79736b]">
-          {{ 'NEWSLETTER_ADMIN.PREVIEW_FOOTER' | translate }}
-        </div>
-      </div>
-    </aside>
-  </div>
-
-  <!-- Campaign history -->
-  <section class="mt-8 rounded-3xl border border-[#e8dccf] bg-white p-4 shadow-sm sm:p-6">
-    <h2 class="text-lg font-black text-[#1f2a1f]">{{ 'NEWSLETTER_ADMIN.HISTORY' | translate }}</h2>
-    @if (campaigns().length) {
-    <ul class="mt-4 divide-y divide-[#f0e9df]">
-      @for (campaign of campaigns(); track campaign.id) {
-      <li class="flex flex-col gap-3 py-4 md:flex-row md:items-center">
-        <div class="min-w-0 flex-1">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="newsletter-status" [attr.data-status]="campaign.status">
-              {{ 'NEWSLETTER_ADMIN.STATUS.' + campaign.status.toUpperCase() | translate }}
-            </span>
-            <span class="text-xs font-bold text-[#a39d94]">{{ kindLabelKey(campaign.kind) | translate }}</span>
-          </div>
-          <p class="mt-1 truncate font-bold text-[#1f2a1f]">{{ campaign.subject }}</p>
-          <p class="text-xs font-semibold text-[#79736b]">
-            {{ (campaign.completedAt ?? campaign.startedAt ?? campaign.createdAt) | date: 'medium' }}
-            @if (campaign.status !== 'draft') {
-            · {{ 'NEWSLETTER_ADMIN.DELIVERY_SUMMARY' | translate: { sent: campaign.sentCount, total: campaign.recipientCount } }}
-            @if (campaign.failedCount) {
-            · <span class="text-red-700">{{ 'NEWSLETTER_ADMIN.FAILED_COUNT' | translate: { count: campaign.failedCount } }}</span>
-            }
-            }
-          </p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          @switch (campaign.status) {
-          @case ('draft') {
-          <button type="button" class="newsletter-secondary" [disabled]="busy()" (click)="editCampaign(campaign)">
-            <i class="pi pi-pencil"></i>{{ 'NEWSLETTER_ADMIN.ACTIONS.EDIT' | translate }}
-          </button>
-          <button type="button" class="newsletter-secondary text-red-700" [disabled]="busy()" (click)="requestDelete(campaign)"
-            [attr.aria-label]="'NEWSLETTER_ADMIN.ACTIONS.DELETE' | translate">
-            <i class="pi pi-trash"></i>
-          </button>
-          }
-          @case ('sending') {
-          <button type="button" class="newsletter-secondary" [disabled]="busy()" (click)="resumeSend(campaign)">
-            <i class="pi" [class.pi-play]="sendingId() !== campaign.id" [class.pi-spinner]="sendingId() === campaign.id"
-              [class.pi-spin]="sendingId() === campaign.id"></i>{{ 'NEWSLETTER_ADMIN.ACTIONS.RESUME' | translate }}
-          </button>
-          }
-          @default {
-          <button type="button" class="newsletter-secondary" [disabled]="busy()" (click)="editCampaign(campaign)">
-            <i class="pi pi-copy"></i>{{ 'NEWSLETTER_ADMIN.ACTIONS.DUPLICATE' | translate }}
-          </button>
-          }
-          }
-        </div>
-      </li>
-      }
-    </ul>
+  <section class="nl-card mt-4" role="tabpanel">
+    @if (campaignsState() === 'loading' && !campaigns().length) {
+    <div class="nl-state" role="status"><i class="pi pi-spinner pi-spin text-2xl text-[#718369]"></i>
+      <p>{{ 'COMMON.LOADING' | translate }}</p></div>
+    } @else if (campaignsState() === 'error') {
+    <div class="nl-state" role="alert"><i class="pi pi-exclamation-triangle text-2xl text-red-600"></i>
+      <p>{{ campaignsError() | translate }}</p>
+      <button type="button" class="nl-btn-secondary" (click)="loadCampaigns()">{{ 'NEWSLETTER_ADMIN.ACTIONS.RETRY' | translate }}</button>
+    </div>
+    } @else if (!campaigns().length) {
+    <div class="nl-state"><i class="pi pi-envelope text-3xl text-[#b8ad9e]"></i>
+      <p class="font-black text-[#1f2a1f]">{{ 'NEWSLETTER_ADMIN.EMPTY.CAMPAIGNS_TITLE' | translate }}</p>
+      <p>{{ 'NEWSLETTER_ADMIN.EMPTY.CAMPAIGNS_TEXT' | translate }}</p>
+      <button type="button" class="nl-btn-primary" (click)="openCompose()"><i class="pi pi-plus"></i>{{ 'NEWSLETTER_ADMIN.ACTIONS.NEW_EMAIL' | translate }}</button>
+    </div>
     } @else {
-    <p class="mt-4 rounded-2xl bg-[#faf8f5] p-6 text-center text-sm font-semibold text-[#79736b]">
-      {{ 'NEWSLETTER_ADMIN.EMPTY_HISTORY' | translate }}
+    <div class="overflow-x-auto">
+      <table class="nl-table min-w-[1080px]">
+        <thead>
+          <tr>
+            <th>{{ 'NEWSLETTER_ADMIN.COLUMNS.SUBJECT' | translate }}</th>
+            <th>{{ 'NEWSLETTER_ADMIN.COLUMNS.AUDIENCE' | translate }}</th>
+            <th>{{ 'NEWSLETTER_ADMIN.COLUMNS.SENT_DATE' | translate }}</th>
+            <th>{{ 'NEWSLETTER_ADMIN.COLUMNS.STATUS' | translate }}</th>
+            <th class="text-end">{{ 'NEWSLETTER_ADMIN.COLUMNS.RECIPIENTS' | translate }}</th>
+            <th class="text-end">{{ 'NEWSLETTER_ADMIN.COLUMNS.DELIVERED' | translate }}</th>
+            <th class="text-end">{{ 'NEWSLETTER_ADMIN.COLUMNS.SENDING' | translate }}</th>
+            <th class="text-end">{{ 'NEWSLETTER_ADMIN.COLUMNS.FAILED' | translate }}</th>
+            <th class="text-end">{{ 'NEWSLETTER_ADMIN.COLUMNS.UNSUBSCRIBED' | translate }}</th>
+            <th class="text-end"><span class="sr-only">{{ 'NEWSLETTER_ADMIN.COLUMNS.ACTIONS' | translate }}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (campaign of campaigns(); track campaign.id) {
+          <tr>
+            <td class="max-w-72"><p class="truncate font-black text-[#1f2a1f]" dir="auto" [title]="campaign.subject">{{ campaign.subject }}</p></td>
+            <td>{{ audienceKey(campaign.audience) | translate }}</td>
+            <td class="whitespace-nowrap">{{ campaign.createdAt | date: 'medium' }}</td>
+            <td>
+              <span class="nl-badge" [class.nl-badge--progress]="campaign.status === 'sending'"
+                [class.nl-badge--warn]="campaign.status === 'sent' && campaign.failed > 0">
+                @if (campaign.status === 'sending') {<i class="pi pi-spinner pi-spin text-[10px]"></i>}
+                {{ campaignStatusKey(campaign) | translate }}
+              </span>
+            </td>
+            <td class="text-end font-bold">{{ campaign.recipients | number }}</td>
+            <td class="text-end font-bold text-[#4f6a3f]">{{ campaign.delivered | number }}</td>
+            <td class="text-end">{{ campaign.sending | number }}</td>
+            <td class="text-end" [class.font-black]="campaign.failed > 0" [class.text-red-700]="campaign.failed > 0">{{ campaign.failed | number }}</td>
+            <td class="text-end">{{ campaign.unsubscribed | number }}</td>
+            <td class="text-end">
+              <button type="button" class="nl-icon-btn" (click)="openDetails(campaign)"
+                [attr.aria-label]="'NEWSLETTER_ADMIN.ACTIONS.VIEW_DETAILS' | translate" [title]="'NEWSLETTER_ADMIN.ACTIONS.VIEW_DETAILS' | translate">
+                <i class="pi pi-eye"></i>
+              </button>
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="border-t border-[#efe7dc] px-4 py-3">
+      <app-admin-pagination [currentPage]="campaignPage()" [totalItems]="campaignsTotal()" [pageSize]="campaignPageSize()"
+        [pageSizeOptions]="pageSizes" (pageChange)="setCampaignPage($event)" (pageSizeChange)="setCampaignPageSize($event)" />
+    </div>
+    <p class="border-t border-[#efe7dc] px-4 py-3 text-xs font-semibold text-[#8d877e]">
+      <i class="pi pi-info-circle me-1"></i>{{ 'NEWSLETTER_ADMIN.DELIVERED_NOTE' | translate }}
     </p>
     }
   </section>
   } @else {
-  <!-- Subscribers -->
-  <section class="mt-5 rounded-3xl border border-[#e8dccf] bg-white p-4 shadow-sm sm:p-6">
-    <label class="relative block max-w-md">
-      <i class="pi pi-search pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-[#a39d94]"></i>
-      <input type="search" class="newsletter-input w-full ps-11" [value]="subscriberSearch()"
-        [placeholder]="'NEWSLETTER_ADMIN.SEARCH_SUBSCRIBERS' | translate" (input)="onSubscriberSearch($event)" />
-    </label>
+  <section class="nl-card mt-4" role="tabpanel">
+    <div class="flex flex-col gap-3 border-b border-[#efe7dc] p-4 sm:flex-row sm:items-center">
+      <label class="relative min-w-0 flex-1">
+        <span class="sr-only">{{ 'NEWSLETTER_ADMIN.SEARCH' | translate }}</span>
+        <i class="pi pi-search absolute start-4 top-1/2 -translate-y-1/2 text-sm text-[#a39d94]"></i>
+        <input type="search" class="nl-input ps-10" [value]="subscriberSearch()" (input)="onSubscriberSearch($event)"
+          [placeholder]="'NEWSLETTER_ADMIN.SEARCH' | translate" maxlength="120" />
+      </label>
+      <label class="flex items-center gap-2 sm:w-56">
+        <span class="sr-only">{{ 'NEWSLETTER_ADMIN.COLUMNS.STATUS' | translate }}</span>
+        <select class="nl-input" [value]="subscriberStatus()" (change)="setSubscriberStatus($event)">
+          @for (status of statusFilters; track status) {
+          <option [value]="status" [selected]="status === subscriberStatus()">{{ 'NEWSLETTER_ADMIN.FILTER.' + status.toUpperCase() | translate }}</option>
+          }
+        </select>
+      </label>
+    </div>
 
-    @if (subscribersLoading() && !subscribers().length) {
-    <p class="mt-6 text-center text-sm" role="status"><i class="pi pi-spinner pi-spin me-2"></i>{{ 'COMMON.LOADING' | translate }}</p>
-    } @else if (subscribers().length) {
-    <ul class="mt-4 divide-y divide-[#f0e9df]" [class.opacity-60]="subscribersLoading()">
-      @for (subscriber of subscribers(); track subscriber.email) {
-      <li class="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <span class="break-all font-semibold text-[#1f2a1f]" dir="ltr">{{ subscriber.email }}</span>
-        <span class="text-xs font-semibold text-[#79736b]">{{ subscriber.subscribedAt | date: 'mediumDate' }}</span>
-      </li>
-      }
-    </ul>
-    <div class="mt-4">
-      <app-admin-pagination [currentPage]="subscriberPage()" [totalItems]="subscribersTotal()"
-        [pageSize]="subscriberPageSize()" [pageSizeOptions]="[20, 50, 100]"
-        (pageChange)="onSubscriberPageChange($event)" (pageSizeChange)="onSubscriberPageSizeChange($event)" />
+    @if (subscribersState() === 'loading' && !subscribers().length) {
+    <div class="nl-state" role="status"><i class="pi pi-spinner pi-spin text-2xl text-[#718369]"></i>
+      <p>{{ 'COMMON.LOADING' | translate }}</p></div>
+    } @else if (subscribersState() === 'error') {
+    <div class="nl-state" role="alert"><i class="pi pi-exclamation-triangle text-2xl text-red-600"></i>
+      <p>{{ subscribersError() | translate }}</p>
+      <button type="button" class="nl-btn-secondary" (click)="loadSubscribers()">{{ 'NEWSLETTER_ADMIN.ACTIONS.RETRY' | translate }}</button>
+    </div>
+    } @else if (!subscribers().length) {
+    <div class="nl-state"><i class="pi pi-users text-3xl text-[#b8ad9e]"></i>
+      <p class="font-black text-[#1f2a1f]">{{ 'NEWSLETTER_ADMIN.EMPTY.SUBSCRIBERS_TITLE' | translate }}</p>
+      <p>{{ 'NEWSLETTER_ADMIN.EMPTY.SUBSCRIBERS_TEXT' | translate }}</p>
     </div>
     } @else {
-    <p class="mt-6 rounded-2xl bg-[#faf8f5] p-6 text-center text-sm font-semibold text-[#79736b]">
-      {{ 'NEWSLETTER_ADMIN.EMPTY_SUBSCRIBERS' | translate }}
-    </p>
+    <div class="overflow-x-auto" [class.opacity-60]="subscribersState() === 'loading'">
+      <table class="nl-table min-w-[900px]">
+        <thead>
+          <tr>
+            <th>{{ 'NEWSLETTER_ADMIN.COLUMNS.EMAIL' | translate }}</th>
+            <th>{{ 'NEWSLETTER_ADMIN.COLUMNS.LANGUAGE' | translate }}</th>
+            <th>{{ 'NEWSLETTER_ADMIN.COLUMNS.SOURCE' | translate }}</th>
+            <th>{{ 'NEWSLETTER_ADMIN.COLUMNS.SUBSCRIBED_DATE' | translate }}</th>
+            <th>{{ 'NEWSLETTER_ADMIN.COLUMNS.HAS_ORDERED' | translate }}</th>
+            <th>{{ 'NEWSLETTER_ADMIN.COLUMNS.STATUS' | translate }}</th>
+            <th class="text-end"><span class="sr-only">{{ 'NEWSLETTER_ADMIN.COLUMNS.ACTIONS' | translate }}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (subscriber of subscribers(); track subscriber.email) {
+          <tr>
+            <td class="font-bold text-[#1f2a1f]" dir="ltr">{{ subscriber.email }}</td>
+            <td>{{ 'NEWSLETTER_ADMIN.LANGUAGE.' + subscriber.locale.toUpperCase() | translate }}</td>
+            <td>{{ 'NEWSLETTER_ADMIN.SOURCE.' + subscriber.source.toUpperCase() | translate }}</td>
+            <td class="whitespace-nowrap">{{ subscriber.subscribedAt ? (subscriber.subscribedAt | date: 'mediumDate') : '—' }}</td>
+            <td>
+              <span class="nl-badge" [class.nl-badge--ok]="subscriber.hasOrdered">
+                {{ (subscriber.hasOrdered ? 'COMMON.YES' : 'COMMON.NO') | translate }}
+              </span>
+            </td>
+            <td>
+              <span class="nl-badge" [class.nl-badge--ok]="subscriber.status === 'active'" [class.nl-badge--muted]="subscriber.status === 'unsubscribed'">
+                {{ 'NEWSLETTER_ADMIN.STATUS.' + subscriber.status.toUpperCase() | translate }}
+              </span>
+            </td>
+            <td class="text-end">
+              @if (subscriber.status === 'active') {
+              <button type="button" class="nl-btn-ghost" (click)="askUnsubscribe(subscriber)">
+                {{ 'NEWSLETTER_ADMIN.ACTIONS.UNSUBSCRIBE' | translate }}
+              </button>
+              }
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="border-t border-[#efe7dc] px-4 py-3">
+      <app-admin-pagination [currentPage]="subscriberPage()" [totalItems]="subscribersTotal()" [pageSize]="subscriberPageSize()"
+        [pageSizeOptions]="pageSizes" (pageChange)="setSubscriberPage($event)" (pageSizeChange)="setSubscriberPageSize($event)" />
+    </div>
     }
   </section>
   }
-  }
-
-  <app-admin-form-modal [isOpen]="isSendConfirmOpen()" title="NEWSLETTER_ADMIN.CONFIRM_TITLE"
-    subtitle="NEWSLETTER_ADMIN.CONFIRM_SUBTITLE" submitLabel="NEWSLETTER_ADMIN.ACTIONS.CONFIRM_SEND"
-    cancelLabel="COMMON.CANCEL" [loading]="saving()" (close)="closeSendConfirm()" (submit)="confirmSend()">
-    <p class="mt-3 rounded-xl bg-[#f7f4ef] px-4 py-3 text-sm font-extrabold text-[#1f2a1f]">{{ form().subject }}</p>
-    <p class="mt-3 text-sm font-semibold text-[#79736b]">
-      {{ 'NEWSLETTER_ADMIN.CONFIRM_MESSAGE' | translate: { count: stats().totalSubscribers } }}
-    </p>
-  </app-admin-form-modal>
-
-  <app-admin-form-modal [isOpen]="campaignPendingDelete() !== null" variant="delete" title="NEWSLETTER_ADMIN.DELETE_TITLE"
-    subtitle="NEWSLETTER_ADMIN.DELETE_SUBTITLE" submitLabel="COMMON.DELETE" cancelLabel="COMMON.CANCEL"
-    [loading]="saving()" (close)="cancelDelete()" (submit)="confirmDelete()">
-    @if (campaignPendingDelete(); as campaign) {
-    <p class="mt-3 rounded-xl bg-[#f7f4ef] px-4 py-3 text-sm font-extrabold text-[#1f2a1f]">{{ campaign.subject }}</p>
-    }
-  </app-admin-form-modal>
-
-  <app-promotion-product-picker [isOpen]="isProductPickerOpen()" [products]="products()"
-    [selectedProductIds]="form().productIds" (dismissed)="closeProductPicker()" (applied)="applyProducts($event)" />
-
-  <app-media-picker-modal [isOpen]="isMediaPickerOpen()" title="MEDIA_PICKER.TITLE" categoryFilter="all"
-    [allowedFileTypes]="mediaFileTypes" [selectedMediaId]="null" (close)="closeMediaPicker()"
-    (selectMedia)="selectImage($event)" />
 </main>
+
+<!-- New email -->
+<app-admin-form-modal [isOpen]="composeOpen()" size="lg" title="NEWSLETTER_ADMIN.COMPOSE.TITLE"
+  subtitle="NEWSLETTER_ADMIN.COMPOSE.SUBTITLE" submitLabel="NEWSLETTER_ADMIN.ACTIONS.SEND" [loading]="sending()"
+  [submitDisabled]="!canSend()" (close)="closeCompose()" (submit)="reviewSend()">
+  <form class="grid gap-5" novalidate (submit)="$event.preventDefault(); reviewSend()">
+    <div class="grid gap-2">
+      <label class="nl-label" for="nl-audience">{{ 'NEWSLETTER_ADMIN.COMPOSE.AUDIENCE' | translate }} *</label>
+      <select id="nl-audience" class="nl-input" [value]="form().audience" (change)="setAudience($event)">
+        @for (audience of audiences; track audience) {
+        <option [value]="audience" [selected]="audience === form().audience">{{ audienceKey(audience) | translate }}</option>
+        }
+      </select>
+      <p class="text-xs font-semibold text-[#8d877e]">{{ audienceKey(form().audience) + '_HINT' | translate }}</p>
+      <div class="nl-count-box" role="status" aria-live="polite" [class.nl-count-box--empty]="audienceCount() === 0">
+        @if (countLoading()) {
+        <i class="pi pi-spinner pi-spin"></i>{{ 'NEWSLETTER_ADMIN.COMPOSE.COUNTING' | translate }}
+        } @else if (countError()) {
+        <i class="pi pi-exclamation-triangle"></i>{{ 'NEWSLETTER_ADMIN.COMPOSE.COUNT_ERROR' | translate }}
+        <button type="button" class="underline" (click)="loadAudienceCount()">{{ 'NEWSLETTER_ADMIN.ACTIONS.RETRY' | translate }}</button>
+        } @else if (audienceCount() === 0) {
+        <i class="pi pi-info-circle"></i>{{ 'NEWSLETTER_ADMIN.COMPOSE.NO_RECIPIENTS' | translate }}
+        } @else {
+        <i class="pi pi-users"></i>{{ 'NEWSLETTER_ADMIN.COMPOSE.RECIPIENT_COUNT' | translate: { count: audienceCount() } }}
+        }
+      </div>
+    </div>
+
+    <div class="grid gap-2">
+      <label class="nl-label" for="nl-subject">{{ 'NEWSLETTER_ADMIN.COMPOSE.SUBJECT' | translate }} *</label>
+      <input id="nl-subject" type="text" class="nl-input" dir="auto" [maxLength]="limits.subject" [value]="form().subject"
+        (input)="updateField('subject', $event)" [class.nl-input--error]="submitted() && errors().subject"
+        [attr.aria-invalid]="submitted() && !!errors().subject" [placeholder]="'NEWSLETTER_ADMIN.COMPOSE.SUBJECT_PLACEHOLDER' | translate" />
+      @if (submitted() && errors().subject) {<p class="nl-error">{{ 'NEWSLETTER_ADMIN.VALIDATION.' + errors().subject | translate }}</p>}
+    </div>
+
+    <div class="grid gap-2">
+      <label class="nl-label" for="nl-message">{{ 'NEWSLETTER_ADMIN.COMPOSE.MESSAGE' | translate }} *</label>
+      <textarea id="nl-message" rows="7" class="nl-input min-h-40 py-3" dir="auto" [maxLength]="limits.message" [value]="form().message"
+        (input)="updateField('message', $event)" [class.nl-input--error]="submitted() && errors().message"
+        [attr.aria-invalid]="submitted() && !!errors().message" [placeholder]="'NEWSLETTER_ADMIN.COMPOSE.MESSAGE_PLACEHOLDER' | translate"></textarea>
+      <div class="flex justify-between gap-3 text-xs font-semibold text-[#8d877e]">
+        <span>{{ 'NEWSLETTER_ADMIN.COMPOSE.MESSAGE_HINT' | translate }}</span>
+        <span>{{ form().message.length | number }}/{{ limits.message | number }}</span>
+      </div>
+      @if (submitted() && errors().message) {<p class="nl-error">{{ 'NEWSLETTER_ADMIN.VALIDATION.' + errors().message | translate }}</p>}
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div class="grid content-start gap-2">
+        <label class="nl-label" for="nl-cta-label">{{ 'NEWSLETTER_ADMIN.COMPOSE.BUTTON_TEXT' | translate }}</label>
+        <input id="nl-cta-label" type="text" class="nl-input" dir="auto" [maxLength]="limits.ctaLabel" [value]="form().ctaLabel"
+          (input)="updateField('ctaLabel', $event)" [class.nl-input--error]="submitted() && errors().ctaLabel"
+          [placeholder]="'NEWSLETTER_ADMIN.COMPOSE.BUTTON_TEXT_PLACEHOLDER' | translate" />
+        @if (submitted() && errors().ctaLabel) {<p class="nl-error">{{ 'NEWSLETTER_ADMIN.VALIDATION.' + errors().ctaLabel | translate }}</p>}
+      </div>
+      <div class="grid content-start gap-2">
+        <label class="nl-label" for="nl-cta-url">{{ 'NEWSLETTER_ADMIN.COMPOSE.BUTTON_LINK' | translate }}</label>
+        <input id="nl-cta-url" type="text" inputmode="url" class="nl-input" dir="ltr" [maxLength]="limits.ctaUrl" [value]="form().ctaUrl"
+          (input)="updateField('ctaUrl', $event)" [class.nl-input--error]="submitted() && errors().ctaUrl" placeholder="/shop/new-arrivals" />
+        <p class="text-xs font-semibold text-[#8d877e]">{{ 'NEWSLETTER_ADMIN.COMPOSE.BUTTON_LINK_HINT' | translate }}</p>
+        @if (submitted() && errors().ctaUrl) {<p class="nl-error">{{ 'NEWSLETTER_ADMIN.VALIDATION.' + errors().ctaUrl | translate }}</p>}
+      </div>
+    </div>
+
+    <div class="grid gap-2">
+      <span class="nl-label">{{ 'NEWSLETTER_ADMIN.COMPOSE.IMAGE' | translate }}</span>
+      @if (form().imageUrl) {
+      <div class="flex items-center gap-3 rounded-2xl border border-[#e8dccf] p-2">
+        <img [src]="form().imageUrl" alt="" class="h-16 w-24 shrink-0 rounded-xl object-cover" />
+        <span class="flex-1"></span>
+        <button type="button" class="nl-btn-ghost text-red-700" (click)="removeImage()">
+          <i class="pi pi-trash"></i>{{ 'NEWSLETTER_ADMIN.ACTIONS.REMOVE_IMAGE' | translate }}
+        </button>
+      </div>
+      } @else {
+      <label class="nl-dropzone" [class.pointer-events-none]="uploadingImage()">
+        <input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp" (change)="onImageSelected($event)" [disabled]="uploadingImage()" />
+        <i class="pi" [class.pi-image]="!uploadingImage()" [class.pi-spinner]="uploadingImage()" [class.pi-spin]="uploadingImage()"></i>
+        {{ (uploadingImage() ? 'NEWSLETTER_ADMIN.COMPOSE.UPLOADING' : 'NEWSLETTER_ADMIN.COMPOSE.CHOOSE_IMAGE') | translate }}
+        <span class="text-xs font-semibold text-[#8d877e]">{{ 'NEWSLETTER_ADMIN.COMPOSE.IMAGE_HINT' | translate }}</span>
+      </label>
+      }
+      @if (imageError()) {<p class="nl-error">{{ imageError() | translate }}</p>}
+    </div>
+
+    @if (sendError()) {
+    <p class="rounded-2xl bg-red-50 px-4 py-3 text-sm font-bold text-red-700" role="alert">{{ sendError() | translate }}</p>
+    }
+  </form>
+</app-admin-form-modal>
+
+<!-- Send confirmation -->
+<app-admin-form-modal [isOpen]="confirmOpen()" size="sm" title="NEWSLETTER_ADMIN.CONFIRM.TITLE"
+  submitLabel="NEWSLETTER_ADMIN.CONFIRM.SEND_NOW" [loading]="sending()" (close)="cancelConfirm()" (submit)="send()">
+  <div class="grid gap-3 text-sm font-semibold text-[#5f584f]">
+    <p>{{ 'NEWSLETTER_ADMIN.CONFIRM.TEXT' | translate: { audience: (audienceKey(form().audience) | translate), count: audienceCount() } }}</p>
+    <p class="rounded-2xl bg-[#fff7e6] px-4 py-3 text-[#8a5a00]"><i class="pi pi-exclamation-triangle me-1"></i>{{ 'NEWSLETTER_ADMIN.CONFIRM.WARNING' | translate }}</p>
+  </div>
+</app-admin-form-modal>
+
+<!-- Unsubscribe confirmation -->
+<app-admin-form-modal [isOpen]="!!pendingUnsubscribe()" size="sm" title="NEWSLETTER_ADMIN.UNSUBSCRIBE.TITLE"
+  submitLabel="NEWSLETTER_ADMIN.ACTIONS.UNSUBSCRIBE" [loading]="unsubscribing()" (close)="cancelUnsubscribe()" (submit)="confirmUnsubscribe()">
+  <p class="text-sm font-semibold text-[#5f584f]">
+    {{ 'NEWSLETTER_ADMIN.UNSUBSCRIBE.TEXT' | translate: { email: pendingUnsubscribe()?.email ?? '' } }}
+  </p>
+</app-admin-form-modal>
+
+<!-- Campaign details -->
+<app-admin-form-modal [isOpen]="detailsOpen()" size="xl" title="NEWSLETTER_ADMIN.DETAILS.TITLE" cancelLabel="COMMON.CLOSE"
+  submitLabel="NEWSLETTER_ADMIN.ACTIONS.REFRESH" [loading]="detailsState() === 'loading'" (close)="closeDetails()" (submit)="loadDetails()">
+  @if (detailsState() === 'error') {
+  <div class="nl-state" role="alert"><p>{{ detailsError() | translate }}</p></div>
+  } @else if (details(); as data) {
+  <div class="grid gap-5">
+    @if (!data.deliveryActive && data.campaign.sending > 0) {
+    <p class="rounded-2xl bg-[#fff7e6] px-4 py-3 text-sm font-bold text-[#8a5a00]"><i class="pi pi-clock me-1"></i>{{ 'NEWSLETTER_ADMIN.DETAILS.NOT_ACTIVE' | translate }}</p>
+    }
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      @for (metric of [
+        { key: 'RECIPIENTS', value: data.campaign.recipients },
+        { key: 'DELIVERED', value: data.campaign.delivered },
+        { key: 'SENDING', value: data.campaign.sending },
+        { key: 'FAILED', value: data.campaign.failed },
+        { key: 'UNSUBSCRIBED', value: data.campaign.unsubscribed }
+      ]; track metric.key) {
+      <div class="rounded-2xl border border-[#e8dccf] bg-[#faf8f5] p-3">
+        <p class="text-xs font-bold text-[#8d877e]">{{ 'NEWSLETTER_ADMIN.COLUMNS.' + metric.key | translate }}</p>
+        <p class="mt-1 text-xl font-black text-[#1f2a1f]">{{ metric.value | number }}</p>
+      </div>
+      }
+    </div>
+
+    <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
+      <dt class="font-bold text-[#8d877e]">{{ 'NEWSLETTER_ADMIN.COLUMNS.AUDIENCE' | translate }}</dt>
+      <dd class="font-semibold text-[#1f2a1f]">{{ audienceKey(data.campaign.audience) | translate }}</dd>
+      <dt class="font-bold text-[#8d877e]">{{ 'NEWSLETTER_ADMIN.COLUMNS.SENT_DATE' | translate }}</dt>
+      <dd class="font-semibold text-[#1f2a1f]">{{ data.campaign.createdAt | date: 'medium' }}</dd>
+      @if (data.campaign.sentBy) {
+      <dt class="font-bold text-[#8d877e]">{{ 'NEWSLETTER_ADMIN.DETAILS.SENT_BY' | translate }}</dt>
+      <dd class="font-semibold text-[#1f2a1f]">{{ data.campaign.sentBy }}</dd>
+      }
+      @if (data.campaign.ctaLabel) {
+      <dt class="font-bold text-[#8d877e]">{{ 'NEWSLETTER_ADMIN.COMPOSE.BUTTON_TEXT' | translate }}</dt>
+      <dd class="break-all font-semibold text-[#1f2a1f]">{{ data.campaign.ctaLabel }} — <span dir="ltr">{{ data.campaign.ctaUrl }}</span></dd>
+      }
+    </dl>
+
+    <article class="rounded-2xl border border-[#e8dccf] p-4">
+      @if (data.campaign.imageUrl) {<img [src]="data.campaign.imageUrl" alt="" class="mb-4 max-h-56 w-full rounded-xl object-cover" />}
+      <h3 class="text-lg font-black text-[#1f2a1f]" dir="auto">{{ data.campaign.subject }}</h3>
+      <p class="mt-2 whitespace-pre-line text-sm leading-6 text-[#5f584f]" dir="auto">{{ data.campaign.message }}</p>
+    </article>
+
+    <div class="overflow-x-auto rounded-2xl border border-[#e8dccf]">
+      <table class="nl-table min-w-[640px]">
+        <thead>
+          <tr>
+            <th>{{ 'NEWSLETTER_ADMIN.COLUMNS.EMAIL' | translate }}</th>
+            <th>{{ 'NEWSLETTER_ADMIN.DETAILS.RECIPIENT_TYPE' | translate }}</th>
+            <th>{{ 'NEWSLETTER_ADMIN.COLUMNS.STATUS' | translate }}</th>
+            <th>{{ 'NEWSLETTER_ADMIN.DETAILS.SENT_AT' | translate }}</th>
+            <th>{{ 'NEWSLETTER_ADMIN.DETAILS.ERROR' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (recipient of data.items; track recipient.email) {
+          <tr>
+            <td class="font-bold text-[#1f2a1f]" dir="ltr">{{ recipient.email }}</td>
+            <td>{{ (recipient.isSubscriber ? 'NEWSLETTER_ADMIN.DETAILS.SUBSCRIBER' : 'NEWSLETTER_ADMIN.DETAILS.CUSTOMER') | translate }}</td>
+            <td>
+              <span class="nl-badge" [class.nl-badge--ok]="recipient.status === 'sent'" [class.nl-badge--warn]="recipient.status === 'failed'"
+                [class.nl-badge--progress]="recipient.status === 'pending' || recipient.status === 'sending'"
+                [class.nl-badge--muted]="recipient.status === 'skipped'">
+                {{ 'NEWSLETTER_ADMIN.DELIVERY.' + recipient.status.toUpperCase() | translate }}
+              </span>
+            </td>
+            <td class="whitespace-nowrap">{{ recipient.sentAt ? (recipient.sentAt | date: 'short') : '—' }}</td>
+            <td class="text-xs" dir="ltr">{{ recipient.errorCode ?? '—' }}</td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-admin-pagination [currentPage]="detailsPage()" [totalItems]="data.campaign.recipients" [pageSize]="20"
+      [showPageSize]="false" (pageChange)="setDetailsPage($event)" />
+    <p class="text-xs font-semibold text-[#8d877e]"><i class="pi pi-info-circle me-1"></i>{{ 'NEWSLETTER_ADMIN.DELIVERED_NOTE' | translate }}</p>
+  </div>
+  } @else {
+  <div class="nl-state" role="status"><i class="pi pi-spinner pi-spin text-2xl text-[#718369]"></i></div>
+  }
+</app-admin-form-modal>

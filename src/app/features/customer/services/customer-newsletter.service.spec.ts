@@ -5,40 +5,43 @@ import { CUSTOMER_SUPABASE } from '../../../core/tokens';
 import { CustomerNewsletterService } from './customer-newsletter.service';
 
 describe('CustomerNewsletterService', () => {
-  const insert = vi.fn();
-  const from = vi.fn(() => ({ insert }));
   const rpc = vi.fn();
   let service: CustomerNewsletterService;
 
   beforeEach(() => {
-    insert.mockReset().mockResolvedValue({ error: null });
-    from.mockClear();
-    rpc.mockReset().mockResolvedValue({ data: true, error: null });
+    rpc.mockReset().mockResolvedValue({ data: 'subscribed', error: null });
     TestBed.configureTestingModule({ providers: [
-      { provide: CUSTOMER_SUPABASE, useValue: { from, rpc } },
+      { provide: CUSTOMER_SUPABASE, useValue: { rpc } },
     ] });
     service = TestBed.inject(CustomerNewsletterService);
   });
 
-  it('normalizes an email and saves without requesting private subscriber rows', async () => {
-    await service.subscribe('  Reader@Example.com  ');
-    expect(from).toHaveBeenCalledWith('newsletter_subscriptions');
-    expect(insert).toHaveBeenCalledWith({ email: 'reader@example.com' });
+  it('normalizes the email and subscribes through the rate-limited RPC with language and source', async () => {
+    await expect(service.subscribe('  Reader@Example.com  ', 'ar')).resolves.toBe('subscribed');
+    expect(rpc).toHaveBeenCalledWith('subscribe_newsletter', {
+      p_email: 'reader@example.com',
+      p_locale: 'ar',
+      p_source: 'footer',
+    });
   });
 
-  it('accepts an existing subscription without updating it', async () => {
-    insert.mockResolvedValue({ error: { code: '23505' } });
-    await expect(service.subscribe('reader@example.com')).resolves.toBeUndefined();
+  it.each(['already_subscribed', 'resubscribed', 'rate_limited'])('returns the %s result', async (result) => {
+    rpc.mockResolvedValue({ data: result, error: null });
+    await expect(service.subscribe('reader@example.com', 'en')).resolves.toBe(result);
   });
 
-  it('propagates database permission and availability errors', async () => {
-    const error = { code: '42501', message: 'Permission denied' };
-    insert.mockResolvedValue({ error });
-    await expect(service.subscribe('reader@example.com')).rejects.toEqual(error);
+  it('rejects unexpected results and propagates database errors', async () => {
+    rpc.mockResolvedValue({ data: 'something', error: null });
+    await expect(service.subscribe('reader@example.com', 'en')).rejects.toThrow();
+
+    const error = { code: '22023', message: 'Invalid email address' };
+    rpc.mockResolvedValue({ data: null, error });
+    await expect(service.subscribe('reader@example.com', 'en')).rejects.toEqual(error);
   });
 
   it('unsubscribes through the token RPC and reports unknown tokens', async () => {
     const token = '0b6c2f0e-6a7a-4a8e-9c55-1d2a3b4c5d6e';
+    rpc.mockResolvedValue({ data: true, error: null });
     await expect(service.unsubscribe(token)).resolves.toBe(true);
     expect(rpc).toHaveBeenCalledWith('newsletter_unsubscribe', { p_token: token });
 

@@ -27,10 +27,23 @@
         </button>
         </div>
         <div id="newsletter-feedback" aria-live="polite" aria-atomic="true">
-          @if (email.touched && email.invalid) {
+          @if (status() === 'login_required') {
+          <p class="mt-2 text-sm text-amber-200">
+            {{ 'CUSTOMERS.FOOTER.NEWSLETTER.LOGIN_REQUIRED' | translate }}
+            <a routerLink="/Login" [queryParams]="loginQueryParams()"
+              class="font-black text-white underline underline-offset-2 hover:text-[#d8e5cf]">{{
+              'CUSTOMERS.FOOTER.NEWSLETTER.LOGIN' | translate }}</a>
+          </p>
+          } @else if (email.touched && email.invalid) {
           <p class="mt-2 text-sm text-red-200">{{ 'CUSTOMERS.FOOTER.NEWSLETTER.INVALID_EMAIL' | translate }}</p>
-          } @else if (status() === 'success') {
+          } @else if (status() === 'subscribed') {
           <p class="mt-2 text-sm text-[#d8e5cf]">{{ 'CUSTOMERS.FOOTER.NEWSLETTER.SUCCESS' | translate }}</p>
+          } @else if (status() === 'resubscribed') {
+          <p class="mt-2 text-sm text-[#d8e5cf]">{{ 'CUSTOMERS.FOOTER.NEWSLETTER.RESUBSCRIBED' | translate }}</p>
+          } @else if (status() === 'already_subscribed') {
+          <p class="mt-2 text-sm text-[#d8e5cf]">{{ 'CUSTOMERS.FOOTER.NEWSLETTER.ALREADY_SUBSCRIBED' | translate }}</p>
+          } @else if (status() === 'rate_limited') {
+          <p class="mt-2 text-sm text-amber-200">{{ 'CUSTOMERS.FOOTER.NEWSLETTER.RATE_LIMITED' | translate }}</p>
           } @else if (status() === 'error') {
           <p class="mt-2 text-sm text-red-200">{{ 'CUSTOMERS.FOOTER.NEWSLETTER.ERROR' | translate }}</p>
           }

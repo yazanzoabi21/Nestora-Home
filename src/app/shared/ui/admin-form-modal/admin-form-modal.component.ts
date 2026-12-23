@@ -38,6 +38,8 @@ export class AdminFormModalComponent implements OnChanges, OnDestroy {
   @Input() submitLabel = 'COMMON.SAVE';
   @Input() cancelLabel = 'COMMON.CANCEL';
   @Input() loading = false;
+  /** Disables the submit button without showing the loading spinner. */
+  @Input() submitDisabled = false;
 
   // Keep the reusable modal API aligned with its existing consumers.
   // eslint-disable-next-line @angular-eslint/no-output-native

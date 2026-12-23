@@ -28,7 +28,12 @@ export class UploadService {
     return this.uploadImage(file, 'categories');
   }
 
-  private async uploadImage(file: File, folder: 'categories' | 'products'): Promise<string> {
+  /** Newsletter images live in the public product-images bucket so email clients can load them. */
+  async uploadNewsletterImage(file: File): Promise<string> {
+    return this.uploadImage(file, 'newsletter');
+  }
+
+  private async uploadImage(file: File, folder: 'categories' | 'newsletter' | 'products'): Promise<string> {
     this.validateImage(file);
 
     const path = `${folder}/${Date.now()}-${this.randomId()}-${this.sanitizeFileName(file.name)}`;

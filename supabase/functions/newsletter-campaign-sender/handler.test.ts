@@ -1,156 +1,248 @@
 import {
-  CallerRejected,
+  classify,
+  type Job,
   type Mailer,
   type OutgoingEmail,
-  type SenderDependencies,
-  senderHandler,
+  type WorkerDependencies,
+  workerHandler,
 } from "./handler.ts";
-import { type CampaignPayload, renderCampaign, safeLink } from "./render.ts";
+import { contentLanguage, renderNewsletter, safeLink } from "./render.ts";
 
 const assert = (condition: unknown, message: string): void => {
   if (!condition) throw new Error(message);
 };
 
-const CAMPAIGN_ID = "0b6c2f0e-6a7a-4a8e-9c55-1d2a3b4c5d6e";
+const SECRET = "s".repeat(40);
 const ORIGIN = "https://nestorahomelb.com";
 const PROJECT = "https://example.supabase.co";
+const CAMPAIGN = "0b6c2f0e-6a7a-4a8e-9c55-1d2a3b4c5d6e";
 
-const payload: CampaignPayload = {
-  id: CAMPAIGN_ID,
-  kind: "discount",
-  status: "draft",
-  subject: "Winter sale",
-  headline: "Up to <b>30%</b> off",
-  message: "Hello\n\nSecond paragraph",
-  imageUrl: "https://evil.example.com/x.png",
-  ctaLabel: "Shop",
-  ctaUrl: "/shop/products",
-  discount: {
-    code: "WINTER30",
-    type: "percentage",
-    value: 30,
-    minimumOrderAmount: null,
-    endDate: null,
-  },
-  products: [{
-    id: "p1",
-    name: "Lamp",
-    slug: "lamp",
-    imageUrl: `${PROJECT}/storage/v1/object/public/product-images/lamp.png`,
-    price: 50,
-    salePrice: 40,
-  }],
-};
+const job = (email: string, overrides: Partial<Job> = {}): Job => ({
+  campaignId: CAMPAIGN,
+  email,
+  locale: "en",
+  leaseToken: crypto.randomUUID(),
+  unsubscribeToken: crypto.randomUUID(),
+  subject: "Winter <sale>",
+  message: "Hello <b>friend</b>\n\nSecond paragraph",
+  ctaLabel: "Shop now",
+  ctaUrl: "/shop/new-arrivals",
+  imageUrl:
+    `${PROJECT}/storage/v1/object/public/product-images/newsletter/a.png`,
+  ...overrides,
+});
 
-function deps(overrides: Partial<SenderDependencies> = {}) {
+interface Harness {
+  deps: WorkerDependencies;
+  sent: OutgoingEmail[];
+  finished: Record<string, unknown>[];
+  closed: () => number;
+}
+
+function harness(
+  jobs: Job[],
+  fail: Record<string, unknown> = {},
+  enabled = true,
+): Harness {
   const sent: OutgoingEmail[] = [];
-  const calls: string[] = [];
+  const finished: Record<string, unknown>[] = [];
+  let closed = 0;
   const mailer: Mailer = {
-    send: (message) => {
-      if (message.to === "bad@example.com") {
-        return Promise.reject(Object.assign(new Error("x"), { code: "EENVELOPE" }));
-      }
+    send(message) {
+      const error = fail[message.to];
+      if (error) return Promise.reject(error);
       sent.push(message);
       return Promise.resolve();
     },
-    close: () => {},
-  };
-  const value: SenderDependencies = {
-    enabled: () => true,
-    allowedOrigins: () => [ORIGIN],
-    siteOrigin: () => ORIGIN,
-    projectUrl: () => PROJECT,
-    userRpc: (name) => {
-      calls.push(name);
-      return Promise.resolve(
-        name === "admin_newsletter_campaign_payload" ? payload : "sending",
-      );
+    close() {
+      closed++;
     },
-    serviceRpc: (name, args) => {
-      calls.push(name);
-      if (name === "claim_newsletter_deliveries") {
-        return Promise.resolve([
-          { email: "a@example.com", unsubscribe_token: "tok-a" },
-          { email: "bad@example.com", unsubscribe_token: "tok-b" },
-        ]);
-      }
-      const results = args["p_results"] as { ok: boolean }[];
-      return Promise.resolve({
-        status: "sent",
-        recipientCount: 2,
-        sentCount: results.filter((r) => r.ok).length,
-        failedCount: results.filter((r) => !r.ok).length,
-        remaining: 0,
-      });
-    },
-    mailer: () => mailer,
-    ...overrides,
   };
-  return { value, sent, calls };
+  return {
+    sent,
+    finished,
+    closed: () => closed,
+    deps: {
+      enabled: () => enabled,
+      secret: () => SECRET,
+      siteOrigin: () => ORIGIN,
+      projectUrl: () => PROJECT,
+      rpc(name, args) {
+        if (name === "claim_newsletter_emails") return Promise.resolve(jobs);
+        if (name === "finish_newsletter_email") {
+          finished.push(args);
+          return Promise.resolve(true);
+        }
+        return Promise.reject(new Error("unexpected rpc"));
+      },
+      mailer: () => mailer,
+    },
+  };
 }
 
-const request = (body: unknown, headers: Record<string, string> = {}) =>
-  new Request("https://fn.local", {
+const post = (secret = SECRET) =>
+  new Request("https://worker.test/", {
     method: "POST",
-    headers: {
-      origin: ORIGIN,
-      authorization: "Bearer user-jwt",
-      "content-type": "application/json",
-      ...headers,
-    },
-    body: JSON.stringify(body),
+    headers: { "x-newsletter-secret": secret },
   });
 
-Deno.test("renders escaped content, safe links and unsubscribe link", () => {
-  const email = renderCampaign(payload, {
+Deno.test("rejects callers without the worker secret and respects the kill switch", async () => {
+  const h = harness([job("a@test.invalid")]);
+  assert(
+    (await workerHandler(h.deps)(post("wrong"))).status === 401,
+    "wrong secret",
+  );
+  assert(
+    (await workerHandler(h.deps)(new Request("https://worker.test/")))
+      .status === 405,
+    "GET",
+  );
+  const off = harness([job("a@test.invalid")], {}, false);
+  assert((await workerHandler(off.deps)(post())).status === 503, "disabled");
+  assert(h.sent.length === 0 && off.sent.length === 0, "nothing sent");
+});
+
+Deno.test("sends one separate email per recipient and records every result", async () => {
+  const h = harness([job("a@test.invalid"), job("b@test.invalid")]);
+  const response = await workerHandler(h.deps)(post());
+  assert(response.status === 200, "ok");
+  assert(h.sent.length === 2, "two emails");
+  assert(
+    h.sent.every((message) => !message.to.includes(",")),
+    "single recipient each",
+  );
+  assert(
+    h.sent[0].to === "a@test.invalid" && h.sent[1].to === "b@test.invalid",
+    "addressed individually",
+  );
+  assert(
+    h.finished.every((row) => row["p_outcome"] === "sent"),
+    "all recorded as sent",
+  );
+  assert(h.closed() === 1, "SMTP connection closed");
+});
+
+Deno.test("one failure does not stop the rest; transient replies are retried", async () => {
+  const h = harness(
+    [job("a@test.invalid"), job("b@test.invalid"), job("c@test.invalid")],
+    {
+      "a@test.invalid": Object.assign(new Error("mailbox full"), {
+        responseCode: 452,
+      }),
+      "b@test.invalid": Object.assign(new Error("no such user"), {
+        responseCode: 550,
+      }),
+    },
+  );
+  await workerHandler(h.deps)(post());
+  assert(
+    h.sent.map((m) => m.to).join() === "c@test.invalid",
+    "third still sent",
+  );
+  assert(
+    h.finished.map((row) =>
+      `${row["p_email"]}:${row["p_outcome"]}:${row["p_error_code"]}`
+    ).join() ===
+      "a@test.invalid:retry:SMTP_452,b@test.invalid:failed:SMTP_550,c@test.invalid:sent:null",
+    JSON.stringify(h.finished),
+  );
+});
+
+Deno.test("a lost connection releases the rest of the batch without sending it", async () => {
+  const h = harness(
+    [job("a@test.invalid"), job("b@test.invalid")],
+    {
+      "a@test.invalid": Object.assign(new Error("down"), {
+        code: "ECONNECTION",
+      }),
+    },
+  );
+  await workerHandler(h.deps)(post());
+  assert(h.sent.length === 0, "nothing sent");
+  assert(
+    h.finished.every((row) => row["p_outcome"] === "retry"),
+    "both released for retry",
+  );
+});
+
+Deno.test("ambiguous errors are never retried", () => {
+  assert(
+    classify(Object.assign(new Error(), { code: "ETIMEDOUT" })).outcome ===
+      "failed",
+    "timeout",
+  );
+  assert(classify(new Error("?")).outcome === "failed", "unknown");
+  assert(
+    classify(Object.assign(new Error(), { code: "EAUTH" })).outcome === "retry",
+    "auth before send",
+  );
+});
+
+Deno.test("rejects malformed queue rows without sending", async () => {
+  const h = harness([{ ...job("a@test.invalid"), leaseToken: "x" }]);
+  const response = await workerHandler(h.deps)(post());
+  assert(response.status === 502 && h.sent.length === 0, "invalid job");
+});
+
+Deno.test("template escapes admin text, keeps safe links and adds the unsubscribe link", () => {
+  const unsubscribeUrl = `${ORIGIN}/shop/unsubscribe?token=abc`;
+  const email = renderNewsletter(job("a@test.invalid"), {
     origin: ORIGIN,
     projectUrl: PROJECT,
-    unsubscribeUrl: `${ORIGIN}/shop/unsubscribe?token=abc`,
+    unsubscribeUrl,
   });
-  assert(email.html.includes("Up to &lt;b&gt;30%&lt;/b&gt; off"), "escapes headline");
-  assert(!email.html.includes("evil.example.com"), "drops untrusted images");
-  assert(email.html.includes(`${ORIGIN}/shop/products/lamp`), "links products");
-  assert(email.html.includes("WINTER30") && email.html.includes("30% OFF"), "shows discount");
-  assert(email.html.includes("unsubscribe?token=abc"), "has unsubscribe link");
-  assert(email.text.includes("Unsubscribe:"), "text part has unsubscribe");
-  assert(safeLink("javascript:alert(1)", ORIGIN) === null, "rejects javascript links");
-  assert(safeLink("//evil.com", ORIGIN) === null, "rejects protocol-relative links");
+  assert(
+    !email.html.includes("<b>friend</b>") &&
+      email.html.includes("&lt;b&gt;friend&lt;/b&gt;"),
+    "escaped",
+  );
+  assert(email.html.includes("Winter &lt;sale&gt;"), "subject escaped");
+  assert(
+    email.html.includes(`href="${ORIGIN}/shop/new-arrivals"`),
+    "site path resolved",
+  );
+  assert(
+    email.html.includes(unsubscribeUrl) && email.text.includes(unsubscribeUrl),
+    "unsubscribe link",
+  );
+  assert(email.html.includes('dir="ltr"') && email.language === "en", "ltr");
+  assert(
+    email.html.includes("product-images/newsletter/a.png"),
+    "storage image kept",
+  );
+
+  const foreign = renderNewsletter(
+    job("a@test.invalid", {
+      imageUrl: "https://evil.example/x.png",
+      ctaUrl: "javascript:alert(1)",
+    }),
+    { origin: ORIGIN, projectUrl: PROJECT, unsubscribeUrl },
+  );
+  assert(
+    !foreign.html.includes("evil.example") &&
+      !foreign.html.includes("javascript:"),
+    "unsafe dropped",
+  );
+  assert(
+    safeLink("http://x.test", ORIGIN) === null &&
+      safeLink("//x.test", ORIGIN) === null,
+    "safeLink",
+  );
 });
 
-Deno.test("rejects disallowed origins, missing auth and when disabled", async () => {
-  const { value } = deps();
-  const handler = senderHandler(value);
-  assert((await handler(request({}, { origin: "https://evil.com" }))).status === 403, "origin");
-  assert((await handler(request({ campaignId: CAMPAIGN_ID, mode: "batch" }, { authorization: "" }))).status === 401, "auth");
-  assert((await handler(request({ campaignId: "nope", mode: "batch" }))).status === 400, "uuid");
-  const disabled = senderHandler(deps({ enabled: () => false }).value);
-  assert((await disabled(request({ campaignId: CAMPAIGN_ID, mode: "batch" }))).status === 503, "disabled");
-});
-
-Deno.test("non-admin callers are refused before anything is sent", async () => {
-  const { value, sent, calls } = deps({
-    userRpc: () => Promise.reject(new CallerRejected("no")),
-  });
-  const response = await senderHandler(value)(request({ campaignId: CAMPAIGN_ID, mode: "batch" }));
-  assert(response.status === 403, "403");
-  assert(sent.length === 0 && !calls.includes("claim_newsletter_deliveries"), "nothing claimed or sent");
-});
-
-Deno.test("test mode only sends to the store mailbox", async () => {
-  const { value, sent, calls } = deps();
-  const response = await senderHandler(value)(request({ campaignId: CAMPAIGN_ID, mode: "test" }));
-  assert(response.status === 200, "200");
-  assert(sent.length === 1 && sent[0].to === "info@nestorahomelb.com", "store mailbox");
-  assert(sent[0].subject.startsWith("[TEST] "), "test prefix");
-  assert(!calls.includes("admin_start_newsletter_campaign"), "does not start campaign");
-});
-
-Deno.test("batch mode sends to claimed recipients and records each outcome", async () => {
-  const { value, sent } = deps();
-  const response = await senderHandler(value)(request({ campaignId: CAMPAIGN_ID, mode: "batch" }));
-  const body = await response.json();
-  assert(response.status === 200, "200");
-  assert(sent.length === 1 && sent[0].to === "a@example.com", "one accepted");
-  assert(sent[0].unsubscribeUrl.endsWith("token=tok-a"), "per-recipient token");
-  assert(body.sentCount === 1 && body.failedCount === 1, "outcomes recorded");
+Deno.test("Arabic content is rendered right-to-left with Arabic labels", () => {
+  const email = renderNewsletter(
+    job("a@test.invalid", { subject: "تشكيلة جديدة", message: "مرحباً بكم" }),
+    {
+      origin: ORIGIN,
+      projectUrl: PROJECT,
+      unsubscribeUrl: `${ORIGIN}/shop/unsubscribe?token=abc`,
+    },
+  );
+  assert(
+    email.html.includes('dir="rtl"') && email.html.includes('lang="ar"'),
+    "rtl",
+  );
+  assert(email.html.includes("إلغاء الاشتراك"), "arabic unsubscribe label");
+  assert(contentLanguage("Sale", "مرحباً") === "en", "first letter decides");
 });

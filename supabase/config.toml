@@ -27,5 +27,5 @@ import_map = "./functions/order-email-verification/deno.json"
 verify_jwt = false
 entrypoint = "./functions/newsletter-campaign-sender/index.ts"
 import_map = "./functions/newsletter-campaign-sender/deno.json"
-# Caller JWT is forwarded to admin-checked RPCs (admin_newsletter_campaign_payload / admin_start_newsletter_campaign).
-# Sending stays off until the NEWSLETTER_EMAIL_ENABLED secret is "true". Reuses SMTP_USERNAME / SMTP_PASSWORD.
+# Background worker called only by pg_cron/pg_net with the x-newsletter-secret header (NEWSLETTER_WORKER_SECRET).
+# Sending stays off until NEWSLETTER_EMAIL_ENABLED is "true". Reuses SMTP_USERNAME / SMTP_PASSWORD. See supabase/manual/newsletter.

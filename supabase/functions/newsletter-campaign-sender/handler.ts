@@ -1,24 +1,21 @@
-import { BUSINESS_MAILBOX, UUID } from "../order-email-worker/model.ts";
-import {
-  type CampaignPayload,
-  type RenderedEmail,
-  renderCampaign,
-} from "./render.ts";
+import { mailbox, UUID } from "../order-email-worker/model.ts";
+import { type RenderedEmail, renderNewsletter } from "./render.ts";
 
-export const BATCH_SIZE = 20;
-
-export interface Recipient {
+/** One claimed delivery, as returned by public.claim_newsletter_emails(). */
+export interface Job {
+  campaignId: string;
   email: string;
-  unsubscribe_token: string;
+  locale: "en" | "ar";
+  leaseToken: string;
+  unsubscribeToken: string;
+  subject: string;
+  message: string;
+  ctaLabel: string | null;
+  ctaUrl: string | null;
+  imageUrl: string | null;
 }
 
-export interface Progress {
-  status: "draft" | "sending" | "sent";
-  recipientCount: number;
-  sentCount: number;
-  failedCount: number;
-  remaining: number;
-}
+export type Outcome = "sent" | "retry" | "failed";
 
 export interface OutgoingEmail extends RenderedEmail {
   to: string;
@@ -27,209 +24,219 @@ export interface OutgoingEmail extends RenderedEmail {
 }
 
 export interface Mailer {
+  /** Resolves only when the mail server accepted exactly this one recipient. */
   send(message: OutgoingEmail): Promise<void>;
   close(): void;
 }
 
-export interface SenderDependencies {
+export interface WorkerDependencies {
   enabled(): boolean;
-  allowedOrigins(): string[];
+  secret(): string | undefined;
   siteOrigin(): string;
   projectUrl(): string;
-  /** Calls a database function as the signed-in caller, so admin checks run in the database. */
-  userRpc(
-    name: string,
-    args: Record<string, unknown>,
-    caller: Caller,
-  ): Promise<unknown>;
   /** Calls a service-role-only database function. */
-  serviceRpc(name: string, args: Record<string, unknown>): Promise<unknown>;
+  rpc(name: string, args: Record<string, unknown>): Promise<unknown>;
   mailer(): Mailer;
 }
 
-export interface Caller {
-  jwt: string;
-  apikey: string | null;
+const text = (value: unknown, limit: number): string => {
+  if (typeof value !== "string" || value.length > limit) {
+    throw new Error("INVALID_JOB");
+  }
+  return value;
+};
+const optional = (value: unknown, limit: number): string | null =>
+  value === null || value === undefined || value === ""
+    ? null
+    : text(value, limit);
+
+export function parseJobs(value: unknown): Job[] {
+  if (!Array.isArray(value) || value.length > 50) {
+    throw new Error("INVALID_JOBS");
+  }
+  return value.map((row): Job => {
+    if (!row || typeof row !== "object" || Array.isArray(row)) {
+      throw new Error("INVALID_JOB");
+    }
+    const record = row as Record<string, unknown>;
+    const job: Job = {
+      campaignId: text(record["campaignId"], 36),
+      email: text(record["email"], 254),
+      locale: record["locale"] === "ar" ? "ar" : "en",
+      leaseToken: text(record["leaseToken"], 36),
+      unsubscribeToken: text(record["unsubscribeToken"], 36),
+      subject: text(record["subject"], 150),
+      message: text(record["message"], 5000),
+      ctaLabel: optional(record["ctaLabel"], 40),
+      ctaUrl: optional(record["ctaUrl"], 2000),
+      imageUrl: optional(record["imageUrl"], 2000),
+    };
+    if (
+      ![job.campaignId, job.leaseToken, job.unsubscribeToken].every((id) =>
+        UUID.test(id)
+      )
+    ) {
+      throw new Error("INVALID_JOB");
+    }
+    return job;
+  });
 }
 
-/** Thrown by userRpc when the database refuses the caller (not signed in or not an admin). */
-export class CallerRejected extends Error {}
+/** Errors raised before a message could have been accepted: safe to retry later. */
+const NOT_SENT_CODES = new Set([
+  "ECONNECTION",
+  "EDNS",
+  "ETLS",
+  "EAUTH",
+  "ESMTP_CONFIGURATION",
+]);
 
-function isPayload(value: unknown): value is CampaignPayload {
-  if (!value || typeof value !== "object") return false;
-  const record = value as Record<string, unknown>;
-  return typeof record["id"] === "string" &&
-    typeof record["subject"] === "string" &&
-    typeof record["headline"] === "string" &&
-    typeof record["message"] === "string" &&
-    Array.isArray(record["products"]);
-}
-
-function isRecipients(value: unknown): value is Recipient[] {
-  return Array.isArray(value) && value.every((row) =>
-    row && typeof row === "object" &&
-    typeof (row as Record<string, unknown>)["email"] === "string" &&
-    typeof (row as Record<string, unknown>)["unsubscribe_token"] === "string"
-  );
-}
-
-function errorCode(error: unknown): string {
+/**
+ * 'retry' only when the server definitely did not accept the message (4xx reply or no
+ * connection). Anything ambiguous is 'failed', so nobody can receive a campaign twice.
+ */
+export function classify(
+  error: unknown,
+): { outcome: Outcome; code: string; connection: boolean } {
+  const responseCode = (error as { responseCode?: unknown })?.responseCode;
   const code = (error as { code?: unknown })?.code;
-  if (typeof code === "string" && /^[A-Z_]{2,40}$/.test(code)) return code;
-  const response = (error as { responseCode?: unknown })?.responseCode;
-  if (typeof response === "number") return `SMTP_${response}`;
-  return "SEND_FAILED";
+  if (typeof responseCode === "number") {
+    return {
+      outcome: responseCode >= 400 && responseCode < 500 ? "retry" : "failed",
+      code: `SMTP_${responseCode}`,
+      connection: false,
+    };
+  }
+  if (typeof code === "string" && NOT_SENT_CODES.has(code)) {
+    return { outcome: "retry", code, connection: true };
+  }
+  return {
+    outcome: "failed",
+    code: typeof code === "string" && /^[A-Z_]{2,40}$/.test(code)
+      ? code
+      : "SEND_FAILED",
+    connection: false,
+  };
 }
 
-export function senderHandler(
-  deps: SenderDependencies,
+async function sameSecret(actual: string, expected: string): Promise<boolean> {
+  const hash = async (value: string) =>
+    new Uint8Array(
+      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)),
+    );
+  const [a, b] = await Promise.all([hash(actual), hash(expected)]);
+  return a.reduce(
+    (difference, byte, index) => difference | (byte ^ b[index]),
+    0,
+  ) === 0;
+}
+
+export function workerHandler(
+  deps: WorkerDependencies,
 ): (request: Request) => Promise<Response> {
   return async (request) => {
-    const origin = request.headers.get("origin");
-    const allowed = deps.allowedOrigins();
-    const headers: Record<string, string> = {
-      "Vary": "Origin",
-      "Cache-Control": "no-store",
-      "Access-Control-Allow-Headers":
-        "content-type,apikey,authorization,x-client-info",
-      "Access-Control-Allow-Methods": "POST,OPTIONS",
-    };
-    if (origin && allowed.includes(origin)) {
-      headers["Access-Control-Allow-Origin"] = origin;
-    }
     const reply = (status: number, value: Record<string, unknown>) =>
-      Response.json(value, { status, headers });
+      Response.json(value, {
+        status,
+        headers: { "Cache-Control": "no-store" },
+      });
 
-    if (origin && !allowed.includes(origin)) {
-      return reply(403, { error: "FORBIDDEN" });
-    }
-    if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers });
-    }
     if (request.method !== "POST") {
       return reply(405, { error: "POST_REQUIRED" });
+    }
+    const secret = deps.secret();
+    if (
+      !secret || secret.length < 32 ||
+      !(await sameSecret(
+        request.headers.get("x-newsletter-secret") ?? "",
+        secret,
+      ))
+    ) {
+      return reply(401, { error: "UNAUTHORIZED" });
     }
     if (!deps.enabled()) {
       return reply(503, { error: "NEWSLETTER_SENDING_DISABLED" });
     }
 
-    const jwt = /^Bearer\s+(\S+)$/i.exec(
-      request.headers.get("authorization") ?? "",
-    )?.[1];
-    if (!jwt) return reply(401, { error: "UNAUTHORIZED" });
-    const caller: Caller = { jwt, apikey: request.headers.get("apikey") };
-
-    let body: unknown;
+    let stage = "configuration";
+    let mailer: Mailer | null = null;
     try {
-      const raw = await request.text();
-      if (raw.length > 1024) return reply(413, { error: "INVALID_REQUEST" });
-      body = JSON.parse(raw);
-    } catch {
-      return reply(400, { error: "INVALID_REQUEST" });
-    }
-    const campaignId = (body as Record<string, unknown>)?.["campaignId"];
-    const mode = (body as Record<string, unknown>)?.["mode"];
-    if (
-      typeof campaignId !== "string" || !UUID.test(campaignId) ||
-      (mode !== "test" && mode !== "batch")
-    ) {
-      return reply(400, { error: "INVALID_REQUEST" });
-    }
+      // Validate configuration before claiming, so a setup problem never strands claimed jobs.
+      const site = deps.siteOrigin();
+      const project = deps.projectUrl();
+      mailer = deps.mailer();
 
-    let payload: CampaignPayload;
-    try {
-      const value = await deps.userRpc(
-        "admin_newsletter_campaign_payload",
-        { p_campaign_id: campaignId },
-        caller,
+      stage = "claim";
+      const jobs = parseJobs(
+        await deps.rpc("claim_newsletter_emails", { p_limit: null }),
       );
-      if (!isPayload(value)) return reply(404, { error: "CAMPAIGN_NOT_FOUND" });
-      payload = value;
-    } catch (error) {
-      if (error instanceof CallerRejected) {
-        return reply(403, { error: "ADMIN_REQUIRED" });
-      }
-      return reply(502, { error: "DATABASE_OPERATION_FAILED" });
-    }
+      if (!jobs.length) return reply(200, { processed: 0, sent: 0 });
 
-    const site = deps.siteOrigin();
-    const unsubscribeBase = `${site}/shop/unsubscribe`;
-    const render = (unsubscribeUrl: string, test = false) =>
-      renderCampaign(payload, {
-        origin: site,
-        projectUrl: deps.projectUrl(),
-        unsubscribeUrl,
-        test,
-      });
-
-    if (mode === "test") {
-      const mailer = deps.mailer();
-      try {
-        await mailer.send({
-          ...render(unsubscribeBase, true),
-          to: BUSINESS_MAILBOX,
-          messageId: `<nestora-newsletter-${crypto.randomUUID()}@nestorahomelb.com>`,
-          unsubscribeUrl: unsubscribeBase,
+      const finish = async (
+        job: Job,
+        outcome: Outcome,
+        code: string | null,
+      ) => {
+        await deps.rpc("finish_newsletter_email", {
+          p_campaign_id: job.campaignId,
+          p_email: job.email,
+          p_lease_token: job.leaseToken,
+          p_outcome: outcome,
+          p_error_code: code,
         });
-        return reply(200, { ok: true, recipient: BUSINESS_MAILBOX });
-      } catch (error) {
-        return reply(502, { error: "SEND_FAILED", code: errorCode(error) });
-      } finally {
-        mailer.close();
-      }
-    }
+      };
 
-    try {
-      await deps.userRpc(
-        "admin_start_newsletter_campaign",
-        { p_campaign_id: campaignId },
-        caller,
-      );
-      const recipients = await deps.serviceRpc("claim_newsletter_deliveries", {
-        p_campaign_id: campaignId,
-        p_limit: BATCH_SIZE,
-      });
-      if (!isRecipients(recipients)) throw new Error("INVALID_RECIPIENTS");
-
-      const results: { email: string; ok: boolean; error_code?: string }[] = [];
-      if (recipients.length) {
-        const mailer = deps.mailer();
-        try {
-          for (const recipient of recipients) {
-            const unsubscribeUrl = `${unsubscribeBase}?token=${
-              encodeURIComponent(recipient.unsubscribe_token)
-            }`;
-            try {
-              await mailer.send({
-                ...render(unsubscribeUrl),
-                to: recipient.email,
-                messageId: `<nestora-newsletter-${crypto.randomUUID()}@nestorahomelb.com>`,
-                unsubscribeUrl,
-              });
-              results.push({ email: recipient.email, ok: true });
-            } catch (error) {
-              results.push({
-                email: recipient.email,
-                ok: false,
-                error_code: errorCode(error),
-              });
-            }
-          }
-        } finally {
-          mailer.close();
+      stage = "send";
+      let sent = 0;
+      let unavailable: string | null = null;
+      for (const job of jobs) {
+        // After a connection failure nothing in this batch was sent; release it for later.
+        if (unavailable) {
+          await finish(job, "retry", unavailable);
+          continue;
         }
+        if (!mailbox(job.email)) {
+          await finish(job, "failed", "INVALID_RECIPIENT");
+          continue;
+        }
+        const unsubscribeUrl = `${site}/shop/unsubscribe?token=${
+          encodeURIComponent(job.unsubscribeToken)
+        }`;
+        let outcome: Outcome = "sent";
+        let code: string | null = null;
+        try {
+          // One message per recipient: nobody ever sees another recipient's address.
+          await mailer.send({
+            ...renderNewsletter(job, {
+              origin: site,
+              projectUrl: project,
+              unsubscribeUrl,
+            }),
+            to: job.email,
+            messageId:
+              `<nestora-newsletter-${crypto.randomUUID()}@nestorahomelb.com>`,
+            unsubscribeUrl,
+          });
+          sent++;
+        } catch (error) {
+          const result = classify(error);
+          outcome = result.outcome;
+          code = result.code;
+          if (result.connection) unavailable = result.code;
+          // Never log recipient addresses, SMTP replies or credentials.
+          console.error("Newsletter delivery failed", {
+            campaignId: job.campaignId,
+            code,
+          });
+        }
+        await finish(job, outcome, code);
       }
-
-      const progress = await deps.serviceRpc("record_newsletter_deliveries", {
-        p_campaign_id: campaignId,
-        p_results: results,
-      }) as Progress;
-      return reply(200, { ...progress });
-    } catch (error) {
-      if (error instanceof CallerRejected) {
-        return reply(403, { error: "ADMIN_REQUIRED" });
-      }
-      return reply(502, { error: "DATABASE_OPERATION_FAILED" });
+      return reply(200, { processed: jobs.length, sent });
+    } catch {
+      console.error("Newsletter worker failed", { stage });
+      return reply(502, { error: "NEWSLETTER_WORKER_FAILED", stage });
+    } finally {
+      mailer?.close();
     }
   };
 }

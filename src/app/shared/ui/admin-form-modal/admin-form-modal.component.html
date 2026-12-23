@@ -59,7 +59,7 @@
         @if (isDeleteModal()) {
         <button type="button"
           class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[14px] bg-[#dc3f35] px-[18px] text-sm font-extrabold text-white transition-[background-color,transform,box-shadow] duration-[160ms] enabled:hover:-translate-y-px enabled:hover:bg-[#b42318] enabled:hover:shadow-[0_12px_26px_rgba(220,63,53,0.22)] disabled:cursor-not-allowed disabled:opacity-65"
-          [disabled]="loading" (click)="submit.emit()">
+          [disabled]="loading || submitDisabled" (click)="submit.emit()">
           @if (loading) {
           <i class="pi pi-spin pi-spinner text-sm"></i>
           }
@@ -73,7 +73,7 @@
         } @else {
         <button type="button"
           class="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[.875rem] bg-[#5f6f43] px-4 py-3 text-sm font-bold text-white transition-[background-color,opacity] duration-150 enabled:hover:bg-[#526139] disabled:cursor-not-allowed disabled:opacity-65"
-          [disabled]="loading" (click)="submit.emit()">
+          [disabled]="loading || submitDisabled" (click)="submit.emit()">
           @if (loading) {
           <i class="pi pi-spin pi-spinner text-sm"></i>
           }
