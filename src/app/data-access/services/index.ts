@@ -15,3 +15,4 @@ export * from './reviews.service';
 export * from './shipping.service';
 export * from './upload.service';
 export * from './admin-notifications.service';
+export * from './newsletter-campaigns.service';

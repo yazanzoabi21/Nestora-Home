@@ -22,3 +22,10 @@ verify_jwt = false
 entrypoint = "./functions/order-email-verification/index.ts"
 import_map = "./functions/order-email-verification/deno.json"
 # Order ID + unguessable checkout token and expiring one-use email code; service-only RPCs.
+
+[functions.newsletter-campaign-sender]
+verify_jwt = false
+entrypoint = "./functions/newsletter-campaign-sender/index.ts"
+import_map = "./functions/newsletter-campaign-sender/deno.json"
+# Caller JWT is forwarded to admin-checked RPCs (admin_newsletter_campaign_payload / admin_start_newsletter_campaign).
+# Sending stays off until the NEWSLETTER_EMAIL_ENABLED secret is "true". Reuses SMTP_USERNAME / SMTP_PASSWORD.

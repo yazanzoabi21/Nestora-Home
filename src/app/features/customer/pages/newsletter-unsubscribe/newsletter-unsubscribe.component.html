@@ -1,0 +1,42 @@
+<main class="grid min-h-[60vh] place-items-center bg-[#faf8f5] px-4 py-12">
+  <section class="w-full max-w-md rounded-3xl border border-[#e8dccf] bg-white p-6 text-center shadow-sm sm:p-8">
+    @switch (state()) {
+    @case ('done') {
+    <span class="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#f4f7f1] text-2xl text-[#6B7D5E]">
+      <i class="pi pi-check"></i>
+    </span>
+    <h1 class="mt-4 text-2xl font-black text-[#1f2a1f]">{{ 'NEWSLETTER_UNSUBSCRIBE.DONE_TITLE' | translate }}</h1>
+    <p class="mt-2 text-sm font-semibold text-[#79736b]">{{ 'NEWSLETTER_UNSUBSCRIBE.DONE_TEXT' | translate }}</p>
+    }
+    @case ('not-found') {
+    <span class="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#f4efe8] text-2xl text-[#79736b]">
+      <i class="pi pi-envelope"></i>
+    </span>
+    <h1 class="mt-4 text-2xl font-black text-[#1f2a1f]">{{ 'NEWSLETTER_UNSUBSCRIBE.NOT_FOUND_TITLE' | translate }}</h1>
+    <p class="mt-2 text-sm font-semibold text-[#79736b]">{{ 'NEWSLETTER_UNSUBSCRIBE.NOT_FOUND_TEXT' | translate }}</p>
+    }
+    @default {
+    <span class="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#f4efe8] text-2xl text-[#6B7D5E]">
+      <i class="pi pi-envelope"></i>
+    </span>
+    <h1 class="mt-4 text-2xl font-black text-[#1f2a1f]">{{ 'NEWSLETTER_UNSUBSCRIBE.TITLE' | translate }}</h1>
+    <p class="mt-2 text-sm font-semibold text-[#79736b]">{{ 'NEWSLETTER_UNSUBSCRIBE.TEXT' | translate }}</p>
+    @if (state() === 'error') {
+    <p class="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-bold text-red-700" role="alert">
+      {{ 'NEWSLETTER_UNSUBSCRIBE.ERROR' | translate }}
+    </p>
+    }
+    <button type="button" (click)="confirm()" [disabled]="isWorking()"
+      class="mt-6 inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#6B7D5E] px-6 font-black text-white hover:bg-[#5c6d50] disabled:opacity-60">
+      @if (isWorking()) {
+      <i class="pi pi-spinner pi-spin"></i>
+      }
+      {{ 'NEWSLETTER_UNSUBSCRIBE.CONFIRM' | translate }}
+    </button>
+    }
+    }
+    <a routerLink="/shop" class="mt-4 inline-flex min-h-11 items-center justify-center text-sm font-bold text-[#6B7D5E] underline">
+      {{ 'NEWSLETTER_UNSUBSCRIBE.BACK' | translate }}
+    </a>
+  </section>
+</main>

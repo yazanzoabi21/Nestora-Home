@@ -15,4 +15,11 @@ export class CustomerNewsletterService {
     // Repeat signups have the same outcome without reading or changing existing records.
     if (error && error.code !== '23505') throw error;
   }
+
+  /** Removes the subscription linked to an email unsubscribe token. Returns false for unknown tokens. */
+  async unsubscribe(token: string): Promise<boolean> {
+    const { data, error } = await this.supabase.rpc('newsletter_unsubscribe', { p_token: token });
+    if (error) throw error;
+    return data === true;
+  }
 }

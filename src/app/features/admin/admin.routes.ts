@@ -54,6 +54,11 @@ export const ADMIN_ROUTES: Routes = [
           import('./promotions-ads').then((m) => m.PromotionsAdsComponent),
       },
       {
+        path: 'newsletter',
+        loadComponent: () =>
+          import('./newsletter').then((m) => m.NewsletterComponent),
+      },
+      {
         path: 'media-library',
         loadComponent: () =>
           import('./media-library').then((m) => m.MediaLibraryComponent),

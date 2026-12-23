@@ -50,6 +50,7 @@
       "OPEN_USER_MENU": "Open user menu"
     },
     "SIDEBAR": {
+      "NEWSLETTER": "Newsletter",
       "BRAND": "Nestora Home",
       "ADMIN_PANEL": "Admin Panel",
       "MAIN": "MAIN",
@@ -2031,6 +2032,103 @@
         "INVALID_ETA_RANGE": "ETA max days must be greater than or equal to ETA min days."
       }
     },
+    "NEWSLETTER_ADMIN": {
+      "EYEBROW": "Marketing",
+      "TITLE": "Newsletter",
+      "SUBTITLE": "Email your subscribers about new collections, new products, discounts and store news.",
+      "NEW_CAMPAIGN": "New campaign",
+      "COMPOSE": "Compose campaign",
+      "EDIT_DRAFT": "Edit draft",
+      "PREVIEW": "Email preview",
+      "PREVIEW_FOOTER": "Every email includes an unsubscribe link.",
+      "HISTORY": "Campaign history",
+      "EMPTY_HISTORY": "No campaigns yet. Your sent emails and drafts will appear here.",
+      "EMPTY_SUBSCRIBERS": "No subscribers found.",
+      "SEARCH_SUBSCRIBERS": "Search subscribers by email",
+      "NO_DISCOUNT": "No discount code",
+      "PROGRESS": "Sent {{sent}} of {{total}}",
+      "FAILED_COUNT": "{{count}} failed",
+      "DELIVERY_SUMMARY": "{{sent}}/{{total}} delivered",
+      "CONFIRM_TITLE": "Send this newsletter?",
+      "CONFIRM_SUBTITLE": "This cannot be undone once sending starts.",
+      "CONFIRM_MESSAGE": "This email will be sent to {{count}} subscribers. Keep this page open until sending finishes.",
+      "DELETE_TITLE": "Delete draft?",
+      "DELETE_SUBTITLE": "This draft will be permanently removed.",
+      "STATS": {
+        "SUBSCRIBERS": "Subscribers",
+        "NEW_30_DAYS": "New in last 30 days",
+        "CAMPAIGNS_SENT": "Campaigns sent"
+      },
+      "TABS": {
+        "CAMPAIGNS": "Campaigns",
+        "SUBSCRIBERS": "Subscribers"
+      },
+      "KIND": {
+        "NEW_COLLECTION": "New collection",
+        "NEW_PRODUCTS": "New products",
+        "DISCOUNT": "Discount",
+        "ANNOUNCEMENT": "Announcement"
+      },
+      "STATUS": {
+        "DRAFT": "Draft",
+        "SENDING": "Sending",
+        "SENT": "Sent"
+      },
+      "FIELDS": {
+        "TYPE": "Campaign type",
+        "SUBJECT": "Email subject",
+        "HEADLINE": "Headline",
+        "MESSAGE": "Message",
+        "IMAGE": "Banner image (optional)",
+        "PRODUCTS": "Featured products",
+        "DISCOUNT": "Discount code (optional)",
+        "BUTTON_LABEL": "Button text",
+        "BUTTON_LINK": "Button link"
+      },
+      "PLACEHOLDERS": {
+        "SUBJECT": "e.g. Our new autumn collection is here",
+        "HEADLINE": "Your headline",
+        "MESSAGE": "Write your message to subscribers...",
+        "BUTTON_LABEL": "Shop now"
+      },
+      "HINTS": {
+        "SUBJECT": "This is what subscribers see in their inbox.",
+        "MESSAGE": "Leave an empty line between paragraphs.",
+        "NO_DISCOUNTS": "No active discount codes. Create one in Discounts & Promotions.",
+        "LINK_INVALID": "Use a store path like /shop/new-arrivals or a full https:// link."
+      },
+      "LINKS": {
+        "NEW_ARRIVALS": "New arrivals",
+        "ALL_PRODUCTS": "All products",
+        "FLASH_DEALS": "Flash deals",
+        "BEST_SELLERS": "Best sellers"
+      },
+      "ACTIONS": {
+        "SAVE_DRAFT": "Save draft",
+        "SEND_TEST": "Send test email",
+        "SEND_ALL": "Send to {{count}} subscribers",
+        "CONFIRM_SEND": "Send now",
+        "RESUME": "Resume sending",
+        "DUPLICATE": "Reuse",
+        "EDIT": "Edit",
+        "DELETE": "Delete",
+        "REMOVE": "Remove",
+        "CHANGE": "Change",
+        "CHOOSE_IMAGE": "Choose from Media Library",
+        "CHOOSE_PRODUCTS": "Choose products"
+      }
+    },
+    "NEWSLETTER_UNSUBSCRIBE": {
+      "TITLE": "Unsubscribe from our newsletter",
+      "TEXT": "You will no longer receive news, new collections or offers from Nestora Home by email.",
+      "CONFIRM": "Unsubscribe",
+      "DONE_TITLE": "You're unsubscribed",
+      "DONE_TEXT": "You will not receive any more newsletter emails from us.",
+      "NOT_FOUND_TITLE": "Link not valid",
+      "NOT_FOUND_TEXT": "This link has expired or you are already unsubscribed.",
+      "ERROR": "Something went wrong. Please try again.",
+      "BACK": "Back to the shop"
+    },
     "LOYALTY_ADMIN": {
       "EYEBROW": "Customer rewards",
       "TITLE": "Loyalty Program Settings",
@@ -3049,6 +3147,7 @@
       "OPEN_USER_MENU": "فتح قائمة المستخدم"
     },
     "SIDEBAR": {
+      "NEWSLETTER": "النشرة البريدية",
       "BRAND": "Nestora Home",
       "ADMIN_PANEL": "لوحة الإدارة",
       "MAIN": "الرئيسية",
@@ -5031,6 +5130,103 @@
         "MAX_LESS_THAN_MIN": "لا يمكن أن يكون الحد الأقصى أقل من الحد الأدنى.",
         "CONFIG_INVALID": "يجب أن تكون إعدادات JSON صالحة."
       }
+    },
+    "NEWSLETTER_ADMIN": {
+      "EYEBROW": "التسويق",
+      "TITLE": "النشرة البريدية",
+      "SUBTITLE": "راسل المشتركين بالمجموعات الجديدة والمنتجات الجديدة والخصومات وأخبار المتجر.",
+      "NEW_CAMPAIGN": "حملة جديدة",
+      "COMPOSE": "إنشاء حملة",
+      "EDIT_DRAFT": "تعديل المسودة",
+      "PREVIEW": "معاينة البريد",
+      "PREVIEW_FOOTER": "كل رسالة تتضمن رابط إلغاء الاشتراك.",
+      "HISTORY": "سجل الحملات",
+      "EMPTY_HISTORY": "لا توجد حملات بعد. ستظهر هنا الرسائل المرسلة والمسودات.",
+      "EMPTY_SUBSCRIBERS": "لا يوجد مشتركون.",
+      "SEARCH_SUBSCRIBERS": "ابحث عن مشترك بالبريد الإلكتروني",
+      "NO_DISCOUNT": "بدون كود خصم",
+      "PROGRESS": "تم إرسال {{sent}} من {{total}}",
+      "FAILED_COUNT": "فشل {{count}}",
+      "DELIVERY_SUMMARY": "تم التسليم {{sent}}/{{total}}",
+      "CONFIRM_TITLE": "إرسال هذه النشرة؟",
+      "CONFIRM_SUBTITLE": "لا يمكن التراجع بعد بدء الإرسال.",
+      "CONFIRM_MESSAGE": "سيتم إرسال هذا البريد إلى {{count}} مشترك. أبقِ هذه الصفحة مفتوحة حتى انتهاء الإرسال.",
+      "DELETE_TITLE": "حذف المسودة؟",
+      "DELETE_SUBTITLE": "سيتم حذف هذه المسودة نهائياً.",
+      "STATS": {
+        "SUBSCRIBERS": "المشتركون",
+        "NEW_30_DAYS": "جدد آخر 30 يوماً",
+        "CAMPAIGNS_SENT": "الحملات المرسلة"
+      },
+      "TABS": {
+        "CAMPAIGNS": "الحملات",
+        "SUBSCRIBERS": "المشتركون"
+      },
+      "KIND": {
+        "NEW_COLLECTION": "مجموعة جديدة",
+        "NEW_PRODUCTS": "منتجات جديدة",
+        "DISCOUNT": "خصم",
+        "ANNOUNCEMENT": "إعلان"
+      },
+      "STATUS": {
+        "DRAFT": "مسودة",
+        "SENDING": "قيد الإرسال",
+        "SENT": "مرسلة"
+      },
+      "FIELDS": {
+        "TYPE": "نوع الحملة",
+        "SUBJECT": "عنوان البريد",
+        "HEADLINE": "العنوان الرئيسي",
+        "MESSAGE": "الرسالة",
+        "IMAGE": "صورة البانر (اختياري)",
+        "PRODUCTS": "منتجات مميزة",
+        "DISCOUNT": "كود الخصم (اختياري)",
+        "BUTTON_LABEL": "نص الزر",
+        "BUTTON_LINK": "رابط الزر"
+      },
+      "PLACEHOLDERS": {
+        "SUBJECT": "مثال: وصلت مجموعتنا الجديدة",
+        "HEADLINE": "العنوان الرئيسي",
+        "MESSAGE": "اكتب رسالتك للمشتركين...",
+        "BUTTON_LABEL": "تسوق الآن"
+      },
+      "HINTS": {
+        "SUBJECT": "هذا ما يراه المشتركون في صندوق الوارد.",
+        "MESSAGE": "اترك سطراً فارغاً بين الفقرات.",
+        "NO_DISCOUNTS": "لا توجد أكواد خصم فعالة. أنشئ كوداً من صفحة الخصومات والعروض.",
+        "LINK_INVALID": "استخدم مسار المتجر مثل /shop/new-arrivals أو رابطاً كاملاً يبدأ بـ https://"
+      },
+      "LINKS": {
+        "NEW_ARRIVALS": "وصل حديثاً",
+        "ALL_PRODUCTS": "كل المنتجات",
+        "FLASH_DEALS": "عروض سريعة",
+        "BEST_SELLERS": "الأكثر مبيعاً"
+      },
+      "ACTIONS": {
+        "SAVE_DRAFT": "حفظ كمسودة",
+        "SEND_TEST": "إرسال بريد تجريبي",
+        "SEND_ALL": "إرسال إلى {{count}} مشترك",
+        "CONFIRM_SEND": "إرسال الآن",
+        "RESUME": "متابعة الإرسال",
+        "DUPLICATE": "إعادة استخدام",
+        "EDIT": "تعديل",
+        "DELETE": "حذف",
+        "REMOVE": "إزالة",
+        "CHANGE": "تغيير",
+        "CHOOSE_IMAGE": "اختر من مكتبة الوسائط",
+        "CHOOSE_PRODUCTS": "اختر المنتجات"
+      }
+    },
+    "NEWSLETTER_UNSUBSCRIBE": {
+      "TITLE": "إلغاء الاشتراك في النشرة البريدية",
+      "TEXT": "لن تصلك بعد الآن أخبار أو مجموعات جديدة أو عروض من نستورا هوم عبر البريد.",
+      "CONFIRM": "إلغاء الاشتراك",
+      "DONE_TITLE": "تم إلغاء اشتراكك",
+      "DONE_TEXT": "لن تصلك أي رسائل أخرى من نشرتنا البريدية.",
+      "NOT_FOUND_TITLE": "الرابط غير صالح",
+      "NOT_FOUND_TEXT": "انتهت صلاحية هذا الرابط أو أنك ألغيت اشتراكك مسبقاً.",
+      "ERROR": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
+      "BACK": "العودة إلى المتجر"
     },
     "LOYALTY_ADMIN": {
       "EYEBROW": "مكافآت العملاء",

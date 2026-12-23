@@ -123,6 +123,12 @@ export const ADMIN_NAVIGATION_SECTIONS: AdminNavigationSection[] = [
         icon: 'pi pi-megaphone',
         badgeKey: 'promotions.total',
       },
+      {
+        label: 'Newsletter',
+        labelKey: 'SIDEBAR.NEWSLETTER',
+        route: '/admin/newsletter',
+        icon: 'pi pi-send',
+      },
     ],
   },
   {

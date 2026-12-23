@@ -61,6 +61,11 @@ export const CUSTOMER_ROUTES: Routes = [
         loadComponent: () => import('./checkout').then((m) => m.CustomerCheckoutComponent),
       },
       {
+        path: 'unsubscribe',
+        loadComponent: () =>
+          import('./pages/newsletter-unsubscribe').then((m) => m.NewsletterUnsubscribeComponent),
+      },
+      {
         path: 'verify-order-email',
         redirectTo: '/shop',
         pathMatch: 'full',
