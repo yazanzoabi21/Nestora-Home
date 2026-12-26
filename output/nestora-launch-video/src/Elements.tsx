@@ -8,5 +8,5 @@ export const Reveal = ({children, delay = 0}: {children: ReactNode; delay?: numb
 export const Brand = () => <div className="brand">NESTORA HOME</div>;
 export const ProductPhoto = ({x}: {x: number}) => {
   const {fps} = useVideoConfig();
-  return <div className="product"><CanvasImage src={staticFile('shop.png')} premountFor={fps} style={{position: 'absolute', width: 1912 * (800 / 338), height: 2991 * (800 / 338), maxWidth: 'none', left: -x * (800 / 338), top: -342 * (800 / 338)}} /></div>;
+  return <div className="product"><CanvasImage src={staticFile('shop.webp')} premountFor={fps} style={{position: 'absolute', width: 1912 * (800 / 338), height: 2991 * (800 / 338), maxWidth: 'none', left: -x * (800 / 338), top: -342 * (800 / 338)}} /></div>;
 };
