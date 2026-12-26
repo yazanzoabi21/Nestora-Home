@@ -14,6 +14,9 @@ const STORAGE_KEY = 'nestora-language';
 export class TranslationService {
   readonly currentLang = signal<SupportedLanguage>(DEFAULT_LANGUAGE);
 
+  /** Settles once the saved language has loaded or failed to load. */
+  readonly ready: Promise<boolean>;
+
   private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly translate = inject(TranslateService);
@@ -22,7 +25,7 @@ export class TranslationService {
   constructor() {
     this.translate.addLangs(['en', 'ar']);
     this.translate.setFallbackLang(DEFAULT_LANGUAGE);
-    void this.useLanguage(this.getSavedLanguage());
+    this.ready = this.useLanguage(this.getSavedLanguage());
   }
 
   useLanguage(language: SupportedLanguage): Promise<boolean> {

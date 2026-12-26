@@ -26,8 +26,14 @@ DirectoryIndex index.html
   Header onsuccess unset panel
   Header always unset panel
 
-  <FilesMatch "^(sitemap\.xml|robots\.txt)$">
+  # Stable file names: revalidate so a new release is picked up immediately.
+  <FilesMatch "^(index\.html|ngsw\.json|ngsw-worker\.js|en\.json|ar\.json|sitemap\.xml|robots\.txt)$">
     Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+
+  # Hashed build output never changes under the same name.
+  <FilesMatch "^(main|chunk|styles|polyfills|worker)-[A-Z0-9]{8}\.(js|css)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
 </IfModule>
 

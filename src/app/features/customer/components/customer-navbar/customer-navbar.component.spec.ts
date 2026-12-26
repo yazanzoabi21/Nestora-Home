@@ -3,7 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { TranslateLoader, TranslateService, TranslationObject, provideTranslateService } from '@ngx-translate/core';
 import { Subject } from 'rxjs';
-import translations from '../../../../../assets/i18n/translations.json';
+import ar from '../../../../../assets/i18n/ar.json';
+import en from '../../../../../assets/i18n/en.json';
 import { CustomerAuthService } from '../../../../core/services/auth';
 import type { LogoutResult } from '../../../../core/services/auth/auth-session-lifecycle';
 import { ToastService } from '../../../../core/services/toast.service';
@@ -13,6 +14,8 @@ import { CategoriesService } from '../../../../data-access/services';
 import { CustomerPromotionAnnouncement, CustomerPromotionalBarService, CustomerShoppingStateService } from '../../services';
 import { CustomerGlobalSearchComponent } from '../customer-global-search/customer-global-search.component';
 import { CustomerNavbarComponent } from './customer-navbar.component';
+
+const translations = { en, ar };
 
 async function renderNavbar() {
   const categories: Category[] = [

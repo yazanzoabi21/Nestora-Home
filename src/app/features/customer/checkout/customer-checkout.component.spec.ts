@@ -4,7 +4,8 @@ import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 
-import translations from '../../../../assets/i18n/translations.json';
+import ar from '../../../../assets/i18n/ar.json';
+import en from '../../../../assets/i18n/en.json';
 import { TranslationService } from '../../../core/services/translation';
 import { CustomerAuthService } from '../../../core/services/auth';
 import { ToastService } from '../../../core/services/toast.service';
@@ -20,6 +21,8 @@ import { CustomerCheckoutComponent } from './customer-checkout.component';
 import { CheckoutPaymentMethod, CheckoutShippingMethod, PlaceCustomerOrderRpcArgs } from './models';
 import { CustomerCheckoutDataService } from './services';
 import { CustomerGeographyService } from '../services/customer-geography.service';
+
+const translations = { en, ar };
 
 const standard: CheckoutShippingMethod = {
   id: 'standard', code: 'standard', name: 'Standard Delivery', baseCost: 4, calculatedCost: 4,

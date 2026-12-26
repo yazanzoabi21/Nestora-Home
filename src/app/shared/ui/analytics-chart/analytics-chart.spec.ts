@@ -1,3 +1,4 @@
+import { LOCATION_INITIALIZED } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { vi } from 'vitest';
@@ -11,7 +12,13 @@ describe('AnalyticsChart application initialization', () => {
       imports: [AnalyticsChart],
       // Use production providers: a test-only Highcharts provider would mask
       // an incorrect application/route injector scope.
-      providers: [...appConfig.providers, provideTranslateService()],
+      providers: [
+        ...appConfig.providers,
+        provideTranslateService(),
+        // TestBed never bootstraps an app, so the blocking initial navigation
+        // would stay pending forever. Keep it from starting.
+        { provide: LOCATION_INITIALIZED, useValue: new Promise<void>(() => undefined) },
+      ],
     }).compileComponents();
   });
 

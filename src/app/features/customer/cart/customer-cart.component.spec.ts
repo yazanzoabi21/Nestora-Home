@@ -2,13 +2,16 @@ import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
-import translations from '../../../../assets/i18n/translations.json';
+import ar from '../../../../assets/i18n/ar.json';
+import en from '../../../../assets/i18n/en.json';
 import { CustomerAuthService } from '../../../core/services/auth';
 import { ToastService } from '../../../core/services/toast.service';
 import { DiscountsService } from '../../../data-access';
 import { CustomerCartLine } from '../models';
 import { CustomerShoppingStateService, LoyaltyPointsCalculatorService } from '../services';
 import { CustomerCartComponent } from './customer-cart.component';
+
+const translations = { en, ar };
 
 const line: CustomerCartLine = {
   id: 'line',
