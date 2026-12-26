@@ -68,7 +68,10 @@ async function createPipeline(device: DinoRuntime): Promise<ImageFeatureExtracti
   const transformers = (await import('@huggingface/transformers')) as unknown as ImagePipelineModule;
   const wasm = transformers.env.backends.onnx.wasm;
   if (wasm) {
-    wasm.wasmPaths = new URL('/assets/visual-search/', self.location.origin).href;
+    // CPU-only runtime, half the size of the default WebGPU-capable (jsep) build.
+    // Enabling WebGPU again requires shipping the jsep files (see angular.json).
+    const runtimeUrl = new URL('/assets/visual-search/ort-wasm-simd-threaded', self.location.origin);
+    wasm.wasmPaths = { mjs: `${runtimeUrl.href}.mjs`, wasm: `${runtimeUrl.href}.wasm` };
     wasm.numThreads = 1;
   }
   return transformers.pipeline('image-feature-extraction', DINO_MODEL_ID, {

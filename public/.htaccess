@@ -4,6 +4,8 @@ DirectoryIndex index.html
 <IfModule mod_mime.c>
   AddType application/xml .xml
   AddType text/plain .txt
+  # Browsers refuse to run modules that are not served as JavaScript.
+  AddType text/javascript .mjs
 </IfModule>
 
 <IfModule mod_headers.c>
@@ -27,7 +29,7 @@ DirectoryIndex index.html
   Header always unset panel
 
   # Stable file names: revalidate so a new release is picked up immediately.
-  <FilesMatch "^(index\.html|ngsw\.json|ngsw-worker\.js|en\.json|ar\.json|sitemap\.xml|robots\.txt)$">
+  <FilesMatch "^(index\.html|ngsw\.json|ngsw-worker\.js|en\.json|ar\.json|ort-wasm-simd-threaded\.(mjs|wasm)|sitemap\.xml|robots\.txt)$">
     Header set Cache-Control "no-cache, must-revalidate"
   </FilesMatch>
 

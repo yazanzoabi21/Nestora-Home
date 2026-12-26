@@ -38,8 +38,8 @@
                 "output": "assets"
               },
               {
-                "glob": "ort-wasm-simd-threaded.jsep.*",
-                "input": "node_modules/@huggingface/transformers/dist",
+                "glob": "ort-wasm-simd-threaded.{mjs,wasm}",
+                "input": "node_modules/onnxruntime-web/dist",
                 "output": "assets/visual-search"
               }
             ],
