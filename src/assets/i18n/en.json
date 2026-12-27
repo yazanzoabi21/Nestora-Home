@@ -624,6 +624,7 @@
     },
     "UNLIMITED": "Unlimited",
     "PER_CUSTOMER": "{{count}}x per customer",
+    "UNLIMITED_PER_CUSTOMER": "Unlimited per customer",
     "MINIMUM": "Min {{value}}"
   },
   "PROMOTIONS_ADS": {

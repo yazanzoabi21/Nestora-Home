@@ -753,9 +753,9 @@ export class DiscountsComponent implements OnInit {
         current: discount.usage_count,
         limit: discount.usage_limit,
         percent: this.usagePercent(discount),
-        helper: this.translate.instant('PROMOTIONS.PER_CUSTOMER', {
-          count: discount.usage_per_customer || 1,
-        }),
+        helper: discount.usage_per_customer == null
+          ? this.translate.instant('PROMOTIONS.UNLIMITED_PER_CUSTOMER')
+          : this.translate.instant('PROMOTIONS.PER_CUSTOMER', { count: discount.usage_per_customer }),
       },
       validity: {
         start: this.formatDate(discount.start_date),

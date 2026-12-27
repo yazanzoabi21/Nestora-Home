@@ -624,6 +624,7 @@
     },
     "UNLIMITED": "غير محدود",
     "PER_CUSTOMER": "{{count}} مرة لكل عميل",
+    "UNLIMITED_PER_CUSTOMER": "غير محدود لكل عميل",
     "MINIMUM": "الحد الأدنى {{value}}"
   },
   "CATEGORIES": {
