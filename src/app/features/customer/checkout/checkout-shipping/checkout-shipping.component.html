@@ -49,22 +49,26 @@
     <app-checkout-form-field name="firstName" [label]="
         'CUSTOMER.CHECKOUT.SHIPPING.FIELDS.FIRST_NAME'
           | translate
-      " autocomplete="given-name" [required]="true" [control]="form.controls.firstName" [error]="error('firstName') | translate" />
+      " [placeholder]="'CUSTOMER.CHECKOUT.SHIPPING.PLACEHOLDERS.FIRST_NAME' | translate"
+      autocomplete="given-name" [required]="true" [control]="form.controls.firstName" [error]="error('firstName') | translate" />
 
     <app-checkout-form-field name="lastName" [label]="
         'CUSTOMER.CHECKOUT.SHIPPING.FIELDS.LAST_NAME'
           | translate
-      " autocomplete="family-name" [required]="true" [control]="form.controls.lastName" [error]="error('lastName') | translate" />
+      " [placeholder]="'CUSTOMER.CHECKOUT.SHIPPING.PLACEHOLDERS.LAST_NAME' | translate"
+      autocomplete="family-name" [required]="true" [control]="form.controls.lastName" [error]="error('lastName') | translate" />
 
     <app-checkout-form-field name="email" [label]="
         'CUSTOMER.CHECKOUT.SHIPPING.FIELDS.EMAIL'
           | translate
-      " type="email" autocomplete="email" [required]="true" [control]="form.controls.email" [error]="error('email') | translate" />
+      " [placeholder]="'CUSTOMER.CHECKOUT.SHIPPING.PLACEHOLDERS.EMAIL' | translate"
+      type="email" autocomplete="email" [required]="true" [control]="form.controls.email" [error]="error('email') | translate" />
 
     <app-checkout-form-field #phoneField name="phone" [label]="
         'CUSTOMER.CHECKOUT.SHIPPING.FIELDS.PHONE'
           | translate
-      " type="tel" autocomplete="tel" [required]="true" [control]="form.controls.phone" [error]="error('phone') | translate" />
+      " [placeholder]="'CUSTOMER.CHECKOUT.SHIPPING.PLACEHOLDERS.PHONE' | translate"
+      type="tel" autocomplete="tel" [required]="true" [control]="form.controls.phone" [error]="error('phone') | translate" />
 
     <app-customer-location-fields idPrefix="checkout-location" [initial]="initialLocation()"
       [submitted]="hasSubmitted()" (changed)="shippingEdit.emit()" />
@@ -72,13 +76,15 @@
     <app-checkout-form-field name="streetAddress" [label]="
         'CUSTOMER.CHECKOUT.SHIPPING.FIELDS.STREET_ADDRESS'
           | translate
-      " autocomplete="street-address" [required]="true" [control]="form.controls.streetAddress"
+      " [placeholder]="'CUSTOMER.CHECKOUT.SHIPPING.PLACEHOLDERS.STREET_ADDRESS' | translate"
+      autocomplete="street-address" [required]="true" [control]="form.controls.streetAddress"
       [error]="error('streetAddress') | translate" />
 
     <app-checkout-form-field name="addressLine2" [label]="
         'CUSTOMER.CHECKOUT.SHIPPING.FIELDS.ADDRESS_LINE_2'
           | translate
-      " autocomplete="address-line2" [fullWidth]="true" [control]="form.controls.addressLine2"
+      " [placeholder]="'CUSTOMER.CHECKOUT.SHIPPING.PLACEHOLDERS.ADDRESS_LINE_2' | translate"
+      autocomplete="address-line2" [fullWidth]="true" [control]="form.controls.addressLine2"
       [error]="error('addressLine2') | translate" />
 
     <app-checkout-form-field name="deliveryInstructions" [label]="
@@ -98,7 +104,8 @@
         @if (saveForFuture.value) {
           <label class="mt-3 grid gap-1.5 text-xs font-bold text-[#4f5a4f]">
             {{ 'CUSTOMER.CHECKOUT.SHIPPING.ADDRESS_LABEL' | translate }}
-            <input class="rounded-xl border border-[#dfd6cc] bg-white px-3 py-2.5 outline-none focus:border-[#718369]" [formControl]="addressLabel" maxlength="40" [attr.aria-invalid]="addressLabel.touched && addressLabel.invalid"
+            <input class="rounded-xl border border-[#dfd6cc] bg-white px-3 py-2.5 outline-none placeholder:font-medium placeholder:text-[#b8b0a7] focus:border-[#718369]" [formControl]="addressLabel" maxlength="40"
+              [placeholder]="'CUSTOMER.CHECKOUT.SHIPPING.PLACEHOLDERS.ADDRESS_LABEL' | translate" [attr.aria-invalid]="addressLabel.touched && addressLabel.invalid"
               [attr.aria-describedby]="addressLabel.touched && addressLabel.invalid ? 'checkout-address-label-error' : null" />
             @if (addressLabel.touched && addressLabel.invalid) {
               <span id="checkout-address-label-error" class="text-[#b42318]" role="alert">

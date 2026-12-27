@@ -43,4 +43,22 @@ describe('CustomerCheckoutOrderService automatic confirmation', () => {
       expect(invoke).not.toHaveBeenCalled();
     });
   }
+
+  it('refuses a promo code from a guest without calling the order service', async () => {
+    const rpc = vi.fn();
+    TestBed.configureTestingModule({ providers: [
+      CustomerCheckoutOrderService,
+      { provide: CUSTOMER_SUPABASE, useValue: { rpc } },
+      { provide: CustomerAuthService, useValue: { getCurrentUserId: async () => null } },
+      { provide: CustomerShoppingStateService, useValue: { appliedDiscount: () => ({ id: 'promo', code: 'CODE' }) } },
+      { provide: LoyaltyPointsCalculatorService, useValue: {} },
+      { provide: CustomerAddressesService, useValue: {} },
+      { provide: CustomerCheckoutStateService, useValue: {
+        shippingInformation: () => null, selectedShippingMethod: () => null, selectedPaymentMethod: () => null,
+        placedOrder: () => null, isPlacingOrder: () => false, setPlacingOrder: vi.fn(), setPlaceOrderError: vi.fn(),
+      } },
+    ] });
+    await expect(TestBed.inject(CustomerCheckoutOrderService).placeOrder(null, [])).rejects.toThrow('sign in');
+    expect(rpc).not.toHaveBeenCalled();
+  });
 });

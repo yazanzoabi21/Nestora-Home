@@ -2378,7 +2378,9 @@
       "FREE": "Free",
       "DISCOUNT": "Discount",
       "TOTAL": "Total",
-      "CHECKOUT": "Proceed to Checkout"
+      "CHECKOUT": "Proceed to Checkout",
+      "PROMO_LOGIN_TITLE": "Sign in required",
+      "PROMO_LOGIN_MESSAGE": "Sign in or create an account to use a promo code."
     },
     "FREE_GIFT": {
       "CHOOSE_TITLE": "Choose your free gift",
@@ -2430,7 +2432,14 @@
           "DELIVERY_INSTRUCTIONS": "Delivery Instructions"
         },
         "PLACEHOLDERS": {
-          "DELIVERY_INSTRUCTIONS": "Optional notes for the courier"
+          "DELIVERY_INSTRUCTIONS": "Optional notes for the courier",
+          "FIRST_NAME": "e.g. Maya",
+          "LAST_NAME": "e.g. Khoury",
+          "EMAIL": "you@example.com",
+          "PHONE": "e.g. 70 123 456",
+          "STREET_ADDRESS": "Street name and building",
+          "ADDRESS_LINE_2": "Apartment, floor, or nearby landmark (optional)",
+          "ADDRESS_LABEL": "e.g. Home"
         },
         "ERRORS": {
           "REQUIRED": "This field is required.",

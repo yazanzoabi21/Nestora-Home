@@ -30,14 +30,17 @@ async function renderCart(quantity: number) {
     cart.set([{ ...line, quantity: next }]);
   });
   const removeFromCart = vi.fn(async () => cart.set([]));
+  const getDiscountByCode = vi.fn(async () => null);
+  const warn = vi.fn();
 
   TestBed.configureTestingModule({
     imports: [CustomerCartComponent],
     providers: [
       provideRouter([]), provideTranslateService(),
-      { provide: CustomerAuthService, useValue: { isAuthenticated: authenticated, isLoading: () => false } },
-      { provide: ToastService, useValue: { productRemoved: vi.fn() } },
-      { provide: DiscountsService, useValue: { getAutomaticFreeGiftDiscount: async () => null } },
+      { provide: CustomerAuthService, useValue: { isAuthenticated: authenticated, isLoading: () => false,
+        getCurrentUserId: async () => (authenticated() ? 'customer' : null) } },
+      { provide: ToastService, useValue: { productRemoved: vi.fn(), warn, error: vi.fn() } },
+      { provide: DiscountsService, useValue: { getAutomaticFreeGiftDiscount: async () => null, getDiscountByCode } },
       { provide: CustomerShoppingStateService, useValue: {
         cart, cartQuantity: computed(() => cart()[0]?.quantity ?? 0),
         subtotal: computed(() => (cart()[0]?.quantity ?? 0) * line.product.price),
@@ -71,8 +74,32 @@ async function renderCart(quantity: number) {
     if (!control) throw new Error('Missing button ' + label);
     return control;
   };
-  return { authenticated, button, cart, element, fixture, removeFromCart, setQuantity, translate };
+  return {
+    authenticated, button, cart, element, fixture, getDiscountByCode, removeFromCart, setQuantity, translate, warn,
+  };
 }
+
+describe('CustomerCartComponent promo code access', () => {
+  it('asks a guest to sign in instead of checking the code', async () => {
+    const { element, fixture, getDiscountByCode, warn } = await renderCart(1);
+    fixture.componentInstance.promoCode.set('CODE');
+    await fixture.componentInstance.applyPromo();
+    fixture.detectChanges();
+    expect(getDiscountByCode).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledOnce();
+    expect(element.querySelectorAll('#cart-promo-login a')).toHaveLength(2);
+  });
+
+  it('checks the code for a signed-in customer', async () => {
+    const { authenticated, element, fixture, getDiscountByCode } = await renderCart(1);
+    authenticated.set(true);
+    fixture.componentInstance.promoCode.set('CODE');
+    await fixture.componentInstance.applyPromo();
+    fixture.detectChanges();
+    expect(getDiscountByCode).toHaveBeenCalledExactlyOnceWith('CODE');
+    expect(element.querySelector('#cart-promo-login')).toBeNull();
+  });
+});
 
 describe('CustomerCartComponent quantity and rewards', () => {
   it('uses the existing confirmed removal at quantity one', async () => {

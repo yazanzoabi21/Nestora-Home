@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { fromEvent, merge } from 'rxjs';
 import { CustomerNavbarComponent } from '../customer-navbar/customer-navbar.component';
 import { CustomerFooterComponent } from '../customer-footer/customer-footer.component';
 import { WhatsAppContactComponent } from '../whatsapp-contact/whatsapp-contact.component';
@@ -29,11 +30,18 @@ import { CustomerImageSearchOverlayService } from '../../services';
 export class CustomerLayoutComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly imageSearch = inject(CustomerImageSearchOverlayService);
 
   readonly cartRouteActive = signal(this.isCartRoute(this.router.url));
 
   constructor() {
+    afterNextRender(() => {
+      this.positionToast();
+      merge(fromEvent(window, 'scroll', { passive: true }), fromEvent(window, 'resize'))
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => this.positionToast());
+    });
     this.imageSearch.setCurrentRoute(this.router.url);
     this.router.events
       .pipe(
@@ -46,6 +54,14 @@ export class CustomerLayoutComponent {
           this.cartRouteActive.set(this.isCartRoute(event.urlAfterRedirects));
         }
       });
+  }
+
+  /** Keeps mobile toasts directly below the header, wherever the page is scrolled. */
+  private positionToast(): void {
+    const header = this.host.nativeElement.querySelector('app-customer-navbar header');
+    if (!header) return;
+    const top = Math.max(0, Math.round(header.getBoundingClientRect().bottom)) + 8;
+    document.documentElement.style.setProperty('--customer-toast-top', `${top}px`);
   }
 
   private isCartRoute(url: string): boolean {

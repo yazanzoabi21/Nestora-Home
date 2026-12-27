@@ -56,6 +56,9 @@ export class CustomerCheckoutOrderService {
       if (customerUserId && !resolvedCartId?.trim()) {
         throw new Error('A customer cart is required for signed-in checkout.');
       }
+      if (appliedDiscount && !customerUserId) {
+        throw new Error('Please sign in to use a promo code.');
+      }
       if (!items.length) throw new Error('Your cart is empty.');
       if (
         appliedDiscount?.discount_type === 'free_gift' &&

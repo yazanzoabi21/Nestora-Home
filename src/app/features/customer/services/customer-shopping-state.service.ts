@@ -130,6 +130,8 @@ export class CustomerShoppingStateService {
       const authLoading = this.auth.isLoading();
       const userId = this.auth.isAuthenticated() ? this.auth.user()?.id ?? null : null;
       if (!authLoading) {
+        // Promo codes belong to a signed-in account and must not outlive its session.
+        if (!userId) untracked(() => this.clearAppliedDiscount());
         void this.synchronizeCartForUser(userId);
         void this.synchronizeWishlistForUser(userId);
       }

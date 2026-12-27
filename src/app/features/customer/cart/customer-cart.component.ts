@@ -2,7 +2,7 @@ import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ToastService } from '../../../core/services';
 import { CustomerAuthService } from '../../../core/services/auth';
 import { Discount, DiscountGiftProduct, DiscountsService } from '../../../data-access';
@@ -27,12 +27,17 @@ export class CustomerCartComponent implements OnInit {
   private readonly discounts = inject(DiscountsService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
   readonly promoCode = signal(
     this.shopping.appliedDiscount()?.code ?? '',
   );
   readonly appliedDiscount = this.shopping.appliedDiscount;
   readonly discountAmount = this.shopping.discountAmount;
   readonly applyingPromo = signal(false);
+  private readonly guestPromoAttempted = signal(false);
+  readonly promoRequiresLogin = computed(
+    () => this.guestPromoAttempted() && !this.customerAuth.isAuthenticated(),
+  );
   readonly checkingOut = signal(false);
   readonly selectedLineForRemoval = signal<CustomerCartLine | null>(null);
   readonly removeModalVisible = signal(false);
@@ -359,6 +364,15 @@ export class CustomerCartComponent implements OnInit {
     this.applyingPromo.set(true);
 
     try {
+      if (!(await this.customerAuth.getCurrentUserId())) {
+        this.guestPromoAttempted.set(true);
+        this.toast.warn(
+          this.translate.instant('CUSTOMER.CART.PROMO_LOGIN_TITLE'),
+          this.translate.instant('CUSTOMER.CART.PROMO_LOGIN_MESSAGE'),
+        );
+        return;
+      }
+
       const discount = await this.discounts.getDiscountByCode(code);
 
       if (!discount) {

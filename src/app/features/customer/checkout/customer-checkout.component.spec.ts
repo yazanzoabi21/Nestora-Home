@@ -61,6 +61,8 @@ async function renderCheckout(
   loadProfile = async (): Promise<{ full_name: string; phone?: string }> => ({ full_name: 'Account Customer' }),
   variantId: string | null = 'variant',
 ) {
+  // Promo codes are only available to signed-in customers.
+  const promoAmount = authenticated ? 2 : 0;
   const cart = signal([{ id: 'cart-line', quantity: 1, product: {
     id: 'product', variantId, name: 'Product', price: 20,
   } }]);
@@ -70,8 +72,8 @@ async function renderCheckout(
     return {
       data: {
         order_id: 'order', order_number: 'ORDER-1', subtotal,
-        shipping_cost: delivery, payment_fee: 0, discount_id: 'coupon', discount_code: 'SAVE',
-        discount_amount: 2, total: subtotal - 2 + delivery, loyalty_points_earned: authenticated ? 3 : 0,
+        shipping_cost: delivery, payment_fee: 0, discount_id: authenticated ? 'coupon' : null, discount_code: authenticated ? 'SAVE' : null,
+        discount_amount: promoAmount, total: subtotal - promoAmount + delivery, loyalty_points_earned: authenticated ? 3 : 0,
       },
       error: null,
     };
@@ -107,8 +109,8 @@ async function renderCheckout(
       } },
       { provide: CustomerShoppingStateService, useValue: {
         cart, paidCart: cart, loading: () => false,
-        checkoutCartId: () => authenticated ? 'cart' : null, discountAmount: () => 2,
-        appliedDiscount: () => ({ id: 'coupon', code: 'SAVE' }), clearCompletedCart: vi.fn(),
+        checkoutCartId: () => authenticated ? 'cart' : null, discountAmount: () => promoAmount,
+        appliedDiscount: () => authenticated ? { id: 'coupon', code: 'SAVE' } : null, clearCompletedCart: vi.fn(),
       } },
       { provide: LoyaltyPointsCalculatorService, useValue: {
         isRedemptionRequested: () => false, estimateOrderPoints: () => 3,
@@ -287,12 +289,12 @@ describe('checkout shipping validation', () => {
 
       page.selectShippingMethod(method === standard ? pickup.id : standard.id);
       await payment(method);
-      expect(page.state.totals().total).toBe(18 + method.baseCost);
+      expect(page.state.totals().total).toBe(20 + method.baseCost);
       await page.placeOrder();
       expect(page.state.currentStep()).toBe('confirmation');
       expect(rpc).toHaveBeenCalledExactlyOnceWith('place_customer_order', expect.objectContaining({
         p_cart_id: null, p_payment_method_id: cod.id, p_shipping_method_id: method.id,
-        p_discount_code: 'SAVE', p_items: [{ product_id: 'product', variant_id: 'variant', quantity: 1 }],
+        p_discount_code: null, p_items: [{ product_id: 'product', variant_id: 'variant', quantity: 1 }],
         p_shipping_address: expect.objectContaining({
           phone: internationalPhone, country: 'Lebanon', street_address: 'Main Street',
         }),

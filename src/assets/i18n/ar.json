@@ -2380,7 +2380,9 @@
       "FREE": "مجاني",
       "DISCOUNT": "الخصم",
       "TOTAL": "الإجمالي",
-      "CHECKOUT": "متابعة الدفع"
+      "CHECKOUT": "متابعة الدفع",
+      "PROMO_LOGIN_TITLE": "يجب تسجيل الدخول",
+      "PROMO_LOGIN_MESSAGE": "سجّل الدخول أو أنشئ حساباً لاستخدام رمز الخصم."
     },
     "FREE_GIFT": {
       "CHOOSE_TITLE": "اختر هديتك المجانية",
@@ -2463,7 +2465,14 @@
           "DELIVERY_INSTRUCTIONS": "تعليمات التوصيل"
         },
         "PLACEHOLDERS": {
-          "DELIVERY_INSTRUCTIONS": "ملاحظات اختيارية لموظف التوصيل"
+          "DELIVERY_INSTRUCTIONS": "ملاحظات اختيارية لموظف التوصيل",
+          "FIRST_NAME": "مثال: مايا",
+          "LAST_NAME": "مثال: خوري",
+          "EMAIL": "you@example.com",
+          "PHONE": "70 123 456",
+          "STREET_ADDRESS": "اسم الشارع والمبنى",
+          "ADDRESS_LINE_2": "الشقة أو الطابق أو أقرب معلم (اختياري)",
+          "ADDRESS_LABEL": "مثال: المنزل"
         },
         "ERRORS": {
           "REQUIRED": "هذا الحقل مطلوب.",
